@@ -1,6 +1,6 @@
 "use client";
 
-import { Flag, Rocket, Square } from "lucide-react";
+import { ChevronsUp, Play, Square } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CUSTOM_STARTER_CODE, CUSTOM_STARTER_TESTS } from "@/lib/customStarter";
@@ -289,7 +289,7 @@ export function Workbench({ scenarios, config }: Props) {
               <span className="h-4 w-7 rounded-full border border-edge bg-panel transition-colors peer-checked:border-closed/60 peer-checked:bg-closed/20" />
               <span className="absolute top-0.5 left-0.5 size-3 rounded-full bg-slate-500 transition-transform peer-checked:translate-x-3 peer-checked:bg-closed" />
             </span>
-            <Flag className="size-3.5" /> Force Tier 2
+            <ChevronsUp className="size-3.5" /> Force Tier 2
           </label>
           {running ? (
             <button
@@ -305,9 +305,9 @@ export function Workbench({ scenarios, config }: Props) {
               onClick={() => void launch()}
               disabled={launchDisabled}
               title={config.fireworksConfigured ? "Launch race (⌘↵)" : "Set FIREWORKS_API_KEY to race"}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-fast px-4 text-sm font-semibold text-ink shadow-[0_0_0_1px_rgb(34_211_238/0.4),0_0_20px_-6px_rgb(34_211_238/0.8)] hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
+              className="inline-flex h-9 items-center gap-2 rounded-md bg-fast px-4 text-sm font-semibold text-ink hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Rocket className="size-4" />
+              <Play className="size-3.5 fill-current" />
               Launch Race
               <kbd className="rounded bg-ink/20 px-1 font-mono text-[10px]">⌘↵</kbd>
             </button>

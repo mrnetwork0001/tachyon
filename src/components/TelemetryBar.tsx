@@ -1,6 +1,6 @@
 "use client";
 
-import { Gauge, Layers, Timer, Zap } from "lucide-react";
+import { Gauge, Route, Split, Timer } from "lucide-react";
 import { fmtInt, fmtSeconds, shortModel } from "@/lib/format";
 import { isRunning, liveAggregateTokPerSec, liveTotalTokens, routingTier, type RaceUIState } from "@/lib/raceState";
 import type { EscalationModelInfo } from "@/lib/types";
@@ -77,7 +77,7 @@ export function TelemetryBar({ state, raceStartedAt, fastModel, escalationInfo }
   return (
     <section aria-label="Race telemetry" className="grid grid-cols-2 overflow-hidden rounded-lg border border-edge lg:grid-cols-4">
       <Kpi
-        icon={<Zap className="size-3.5" />}
+        icon={<Gauge className="size-3.5" />}
         label="Aggregate speed"
         value={fmtInt(tokPerSec)}
         unit="tok/s"
@@ -86,15 +86,15 @@ export function TelemetryBar({ state, raceStartedAt, fastModel, escalationInfo }
       />
       <Kpi icon={<Timer className="size-3.5" />} label="TTGP" value={ttgpValue} tone={ttgpTone} sub={ttgpSub} />
       <Kpi
-        icon={<Gauge className="size-3.5" />}
-        label="Speedup vs sequential"
+        icon={<Split className="size-3.5" />}
+        label="Speedup vs sequential (est.)"
         value={speedup}
         unit={speedup === "—" ? undefined : "× faster"}
         tone={speedup === "—" ? "slate" : "pass"}
         sub={c ? `${fmtSeconds(c.sequentialEstimateMs)} sequential → ${fmtSeconds(c.parallelWallMs)} parallel` : "Σ lane time ÷ parallel wall time"}
       />
       <Kpi
-        icon={<Layers className="size-3.5" />}
+        icon={<Route className="size-3.5" />}
         label="Active routing tier"
         value={tier === "open-fast" ? "Open Ultra-Fast" : "Closed Escalation"}
         unit={tier === "open-fast" ? "(5×)" : undefined}

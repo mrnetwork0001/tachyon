@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, FileDiff, Loader2, ShieldCheck, ShieldX, Trophy } from "lucide-react";
+import { ChevronsUp, CircleCheck, CircleX, FileDiff, Flag, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { fmtInt, fmtSeconds } from "@/lib/format";
 import type { EscalationUIState } from "@/lib/raceState";
@@ -27,12 +27,12 @@ export function EscalationBanner({ escalation: e, onOpenDiff }: Props) {
     <section
       aria-label="Tier 2 closed-model escalation"
       className={`animate-pop overflow-hidden rounded-lg border bg-panel ${
-        e.isWinner ? "animate-winner-glow border-pass" : "border-closed/60"
+        e.isWinner ? "border-pass ring-1 ring-pass" : "border-closed/60"
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-closed/30 bg-closed/[0.07] px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <AlertTriangle className="size-4 shrink-0 text-closed" />
+          <ChevronsUp className="size-4 shrink-0 text-closed" />
           <div className="min-w-0">
             <h2 className="text-sm font-semibold text-closed">
               Tier 2 · {isFallback ? "Escalation (Fireworks fallback)" : "Closed Frontier Escalation"}
@@ -52,15 +52,15 @@ export function EscalationBanner({ escalation: e, onOpenDiff }: Props) {
             </span>
           ) : e.isWinner ? (
             <span className="inline-flex items-center gap-1 rounded bg-pass px-1.5 py-0.5 font-bold text-ink">
-              <Trophy className="size-3" /> WINNER
+              <Flag className="size-3" /> WINNER
             </span>
           ) : e.status === "passed" ? (
             <span className="inline-flex items-center gap-1 text-pass">
-              <ShieldCheck className="size-3.5" /> PASSED {e.testsPassed}/{e.testsTotal}
+              <CircleCheck className="size-3.5" /> PASSED {e.testsPassed}/{e.testsTotal}
             </span>
           ) : (
             <span className="inline-flex items-center gap-1 text-fail">
-              <ShieldX className="size-3.5" /> FAILED{e.testsTotal ? ` ${e.testsPassed}/${e.testsTotal}` : ""}
+              <CircleX className="size-3.5" /> FAILED{e.testsTotal ? ` ${e.testsPassed}/${e.testsTotal}` : ""}
             </span>
           )}
         </div>

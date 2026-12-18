@@ -18,16 +18,11 @@ const RESULT = {
 
 export function RaceSchematic() {
   return (
-    <figure className="overflow-hidden rounded-xl border border-edge bg-panel shadow-[0_30px_80px_-40px_rgb(34_211_238/0.35)]">
+    <figure className="overflow-hidden rounded-xl border border-edge bg-panel">
       <div className="flex items-center justify-between border-b border-edge px-4 py-2.5">
         <div className="flex items-center gap-2 font-mono text-[11px] text-slate-400">
-          <span className="size-1.5 animate-pulse rounded-full bg-fast" />
+          <span className="size-1.5 rounded-full bg-fast" />
           race · 5 lanes · real sandbox
-        </div>
-        <div className="flex gap-1.5" aria-hidden>
-          <span className="size-2 rounded-full bg-edge-strong" />
-          <span className="size-2 rounded-full bg-edge-strong" />
-          <span className="size-2 rounded-full bg-edge-strong" />
         </div>
       </div>
 

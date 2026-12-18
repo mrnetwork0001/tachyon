@@ -1,6 +1,6 @@
 "use client";
 
-import { FileDiff, ScrollText, Trophy } from "lucide-react";
+import { FileDiff, Flag, SquareTerminal } from "lucide-react";
 import { memo, useEffect, useRef, useState } from "react";
 import { fmtInt, fmtSeconds } from "@/lib/format";
 import type { UILaneState } from "@/lib/raceState";
@@ -51,7 +51,7 @@ function LaneCardImpl({ meta, lane, onOpenDiff }: Props) {
     <article
       aria-label={`Lane ${meta.index}: ${meta.name}`}
       className={`relative flex min-w-0 flex-col overflow-hidden rounded-lg border bg-panel transition-colors ${
-        isWinner ? "animate-winner-glow border-pass" : status === "failed" || status === "error" ? "border-fail/30" : "border-edge"
+        isWinner ? "border-pass ring-1 ring-pass" : status === "failed" || status === "error" ? "border-fail/30" : "border-edge"
       }`}
     >
       {/* status accent bar */}
@@ -75,8 +75,8 @@ function LaneCardImpl({ meta, lane, onOpenDiff }: Props) {
 
       {isWinner && (
         <div className="mx-3 mt-2 flex animate-pop items-center justify-center gap-1.5 rounded bg-pass py-1 font-mono text-[11px] font-bold tracking-wide text-ink">
-          <Trophy className="size-3.5" />
-          #1 WINNER — {fmtSeconds(lane?.totalMs)}
+          <Flag className="size-3.5" />
+          WINNER · {fmtSeconds(lane?.totalMs)}
         </div>
       )}
 
@@ -146,7 +146,7 @@ function LaneCardImpl({ meta, lane, onOpenDiff }: Props) {
           aria-pressed={showLog}
           className="inline-flex h-7 items-center gap-1 rounded border border-edge px-2 text-[11px] text-slate-300 hover:border-edge-strong hover:text-slate-100 disabled:opacity-40"
         >
-          <ScrollText className="size-3.5" />
+          <SquareTerminal className="size-3.5" />
           {showLog ? "Code" : "Test log"}
         </button>
         <button

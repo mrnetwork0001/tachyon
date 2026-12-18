@@ -1,7 +1,7 @@
 "use client";
 
 import { parsePatch } from "diff";
-import { CheckCircle2, Download, Loader2, PlayCircle, X, XCircle } from "lucide-react";
+import { CheckCircle2, Download, Loader2, FlaskConical, X, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { fmtSeconds } from "@/lib/format";
 import type { SandboxResult } from "@/lib/types";
@@ -255,7 +255,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
               disabled={verifying}
               className="inline-flex h-8 items-center gap-1.5 rounded bg-pass px-3 text-xs font-semibold text-ink hover:bg-emerald-400 disabled:opacity-60"
             >
-              <PlayCircle className="size-3.5" /> Apply & Re-verify in Sandbox
+              <FlaskConical className="size-3.5" /> Apply & Re-verify in Sandbox
             </button>
           </div>
         </footer>
