@@ -282,7 +282,7 @@ export default function Landing() {
         {/* ── Setup ── */}
         <section id="setup" className="mx-auto max-w-[calc(50%+36rem)] scroll-mt-20 px-5 py-20">
           <SectionHeading title="Setup" />
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
             <div className="rounded-lg border border-edge bg-panel p-5">
               <span className="font-mono text-xs text-fast">01 · required</span>
               <h3 className="mt-2 font-semibold text-slate-100">Fireworks API key</h3>
