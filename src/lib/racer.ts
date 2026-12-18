@@ -8,7 +8,7 @@
 
 import { createTwoFilesPatch } from "diff";
 import { runSandbox } from "./sandbox";
-import type { StreamProgress, TextStreamer } from "./fireworks";
+import type { StreamProgress, StreamRequest, TextStreamer } from "./fireworks";
 import { LANE_SPECS, laneMetas, type LaneSpec } from "./lanes";
 import type {
   EscalationModelInfo,
@@ -133,7 +133,15 @@ export interface RaceDeps {
   escalationTimeoutMs?: number;
 }
 
-const LANE_MAX_TOKENS = 4_096;
+const LANE_MAX_TOKENS = 8_192;
+/**
+ * Fast lanes keep thinking short: at the default effort, thinking models can spend the whole
+ * token budget reasoning and never emit the patch. Set LANE_REASONING_EFFORT=default to omit it.
+ */
+function laneReasoningEffort(): StreamRequest["reasoningEffort"] {
+  const v = (process.env.LANE_REASONING_EFFORT ?? "low").trim().toLowerCase();
+  return v === "none" || v === "low" || v === "medium" || v === "high" ? v : undefined;
+}
 const ESCALATION_MAX_TOKENS = 32_000;
 const DEFAULT_LANE_TIMEOUT_MS = 60_000;
 const DEFAULT_ESCALATION_TIMEOUT_MS = 240_000;
@@ -266,7 +274,15 @@ export async function runRace(
     let text: string;
     try {
       const result = await deps.fastStreamer(
-        { model: deps.fastModel, system, user, temperature: spec.temperature, maxTokens: LANE_MAX_TOKENS, signal: laneSignal },
+        {
+          model: deps.fastModel,
+          system,
+          user,
+          temperature: spec.temperature,
+          maxTokens: LANE_MAX_TOKENS,
+          reasoningEffort: laneReasoningEffort(),
+          signal: laneSignal,
+        },
         (p) => batch.push(p),
       );
       batch.drain();

@@ -7,8 +7,8 @@
 import OpenAI from "openai";
 
 export const DEFAULT_FIREWORKS_BASE_URL = "https://api.fireworks.ai/inference/v1";
-export const DEFAULT_FAST_MODEL = "accounts/fireworks/models/deepseek-v3p1";
-export const DEFAULT_FIREWORKS_ESCALATION_MODEL = "accounts/fireworks/models/deepseek-r1";
+export const DEFAULT_FAST_MODEL = "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast";
+export const DEFAULT_FIREWORKS_ESCALATION_MODEL = "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast";
 
 // ─── Shared streaming contract (Fireworks + escalation providers) ───────────
 
@@ -18,6 +18,8 @@ export interface StreamRequest {
   user: string;
   temperature?: number;
   maxTokens: number;
+  /** Reasoning budget for thinking models (sent as reasoning_effort). Omitted when unset. */
+  reasoningEffort?: "none" | "low" | "medium" | "high";
   signal?: AbortSignal;
 }
 
@@ -143,6 +145,7 @@ export async function streamOpenAICompatible(
       ],
       ...(req.temperature !== undefined ? { temperature: req.temperature } : {}),
       ...(extra.useMaxCompletionTokens ? { max_completion_tokens: req.maxTokens } : { max_tokens: req.maxTokens }),
+      ...(req.reasoningEffort ? { reasoning_effort: req.reasoningEffort } : {}),
       stream: true,
       stream_options: { include_usage: true },
     },
