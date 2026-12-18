@@ -1,21 +1,19 @@
 "use client";
 
-import { ChevronsUp, Play, Square } from "lucide-react";
+import { ChevronsUp, Download, FlaskConical, Play, RotateCcw, Square, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CUSTOM_STARTER_CODE, CUSTOM_STARTER_TESTS } from "@/lib/customStarter";
-import { shortModel } from "@/lib/format";
+import { fmtSeconds, shortModel } from "@/lib/format";
+import { laneMetas } from "@/lib/lanes";
 import { initialRaceState, isRunning, raceReducer } from "@/lib/raceState";
 import { streamRace } from "@/lib/sseClient";
 import type { AppConfigStatus, LaneId, RaceEvent, SandboxResult, Scenario } from "@/lib/types";
-import { BaselineBar } from "./BaselineBar";
 import { DiffModal, type DiffTarget } from "./DiffModal";
-import { EscalationBanner } from "./EscalationBanner";
-import { RaceTrack } from "./RaceTrack";
-import { CUSTOM_ID, ScenarioPicker } from "./ScenarioPicker";
-import { SetupBanner } from "./SetupBanner";
-import { SourcePanel } from "./SourcePanel";
-import { TelemetryBar } from "./TelemetryBar";
+import { CodeEditor, CodeView } from "./ide/CodeView";
+import { DiffView, diffStats } from "./ide/DiffView";
+import { CUSTOM_ID, Explorer } from "./ide/Explorer";
+import { RacePanel, type Focus } from "./ide/RacePanel";
 
 interface Props {
   scenarios: Scenario[];
@@ -52,6 +50,11 @@ export function Workbench({ scenarios, config }: Props) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const [focus, setFocusState] = useState<Focus>({ kind: "source" });
+  /** Set once the user picks something in the race panel; stops auto-follow until the next launch. */
+  const userPicked = useRef(false);
+  const [baselines, setBaselines] = useState<Record<string, { passed: number; total: number } | undefined>>({});
+  const metas = useMemo(() => laneMetas(config.fastModel), [config.fastModel]);
 
   const running = isRunning(state);
   const isCustom = selectedId === CUSTOM_ID;
@@ -110,6 +113,7 @@ export function Workbench({ scenarios, config }: Props) {
     setSelectedId(id);
     dispatch({ type: "reset" });
     setRaceStartedAt(null);
+    setFocusState({ kind: "source" });
   };
 
   const launch = useCallback(async () => {
@@ -118,9 +122,14 @@ export function Workbench({ scenarios, config }: Props) {
     abortRef.current = ctrl;
     dispatch({ type: "reset" });
     setRaceStartedAt(null);
+    userPicked.current = false;
     let finished = false;
     const onEvent = (event: RaceEvent) => {
-      if (event.type === "race:start") setRaceStartedAt(performance.now());
+      if (event.type === "race:start") {
+        setRaceStartedAt(performance.now());
+        // Follow lane 1's live stream in the editor until a winner appears.
+        setFocusState({ kind: "lane", id: event.lanes[0]?.id ?? "surgical" });
+      }
       if (event.type === "race:complete" || (event.type === "race:error" && event.kind !== "runtime")) finished = true;
       dispatch({ type: "event", event });
     };
@@ -192,11 +201,6 @@ export function Workbench({ scenarios, config }: Props) {
     });
   };
 
-  const reviewWinner = () => {
-    if (state.winner === "escalation") openEscalationDiff();
-    else if (state.winner) openLaneDiff(state.winner);
-  };
-
   const applyAndVerify = async (code: string): Promise<SandboxResult> => {
     if (isCustom) {
       setCustomOriginal((orig) => orig ?? custom.code);
@@ -221,144 +225,369 @@ export function Workbench({ scenarios, config }: Props) {
       });
     }
     dispatch({ type: "reset" });
+    setFocusState({ kind: "source" });
   };
+
+  const setFocus = (next: Focus) => {
+    userPicked.current = true;
+    setFocusState(next);
+  };
+
+  // Jump to the winning patch as soon as one is verified (unless the user is browsing).
+  useEffect(() => {
+    if (state.winner && !userPicked.current) {
+      setFocusState(state.winner === "escalation" ? { kind: "t2" } : { kind: "lane", id: state.winner });
+    }
+  }, [state.winner]);
+
+  // Escalation started and nobody won: show Tier 2 working.
+  useEffect(() => {
+    if (state.escalation && !state.winner && !userPicked.current) setFocusState({ kind: "t2" });
+  }, [state.escalation, state.winner]);
 
   const previewResult = preview?.key === previewKey ? preview.result : null;
   const previewError = preview?.key === previewKey ? preview.error : null;
-  const winnerLabel =
-    state.winner === "escalation"
-      ? "Tier 2"
-      : state.winner
-        ? `L${state.lanes[state.winner]?.index} ${state.lanes[state.winner]?.name}`
-        : null;
+
+  // Remember the latest baseline per bug for the explorer.
+  useEffect(() => {
+    if (previewResult)
+      setBaselines((b) => ({ ...b, [selectedId]: { passed: previewResult.testsPassed, total: previewResult.testsTotal } }));
+  }, [previewResult, selectedId]);
 
   const status = !config.fireworksConfigured
     ? { dot: "bg-closed", label: "Setup required" }
     : state.phase === "racing"
-      ? { dot: "bg-fast animate-pulse", label: "Racing · 5 lanes" }
+      ? { dot: "bg-fast animate-pulse", label: "Racing 5 lanes" }
       : state.phase === "escalating"
         ? { dot: "bg-closed animate-pulse", label: "Tier 2 escalation" }
         : state.phase === "complete"
           ? state.winner
-            ? { dot: "bg-pass", label: "Green patch verified" }
+            ? { dot: "bg-pass", label: `Green patch verified in ${fmtSeconds(state.ttgpMs)}` }
             : { dot: "bg-fail", label: "No passing patch" }
           : state.phase === "error"
             ? { dot: "bg-fail", label: "Error" }
-            : { dot: "bg-pass", label: "Ready" };
+            : { dot: "bg-slate-500", label: "Ready" };
 
   const launchDisabled = running || !config.fireworksConfigured;
 
+  // ── What the editor shows ──
+  const focusedLane = focus.kind === "lane" ? state.lanes[focus.id] : undefined;
+  const focusedT2 = focus.kind === "t2" ? state.escalation : null;
+  const candidate = focusedLane
+    ? {
+        label: `L${focusedLane.index} ${focusedLane.name}`,
+        tone: "fast" as const,
+        streaming: focusedLane.status === "streaming",
+        code: focusedLane.code,
+        stream: focusedLane.code ?? focusedLane.output,
+        reasoning: focusedLane.reasoning,
+        diff: focusedLane.diff,
+        hypothesis: focusedLane.hypothesis,
+        error: focusedLane.error,
+        passed: focusedLane.status === "winner" || focusedLane.status === "passed",
+        failed: focusedLane.status === "failed" || focusedLane.status === "error",
+        isWinner: focusedLane.isWinner,
+        log: [focusedLane.error, focusedLane.stdout, focusedLane.stderr].filter(Boolean).join("\n\n").trim(),
+        tests: focusedLane.testsTotal ? `${focusedLane.testsPassed}/${focusedLane.testsTotal}` : null,
+      }
+    : focusedT2
+      ? {
+          label: "Tier 2 escalation",
+          tone: "closed" as const,
+          streaming: focusedT2.status === "streaming",
+          code: focusedT2.code,
+          stream: focusedT2.code ?? focusedT2.output,
+          reasoning: focusedT2.reasoning,
+          diff: focusedT2.diff,
+          hypothesis: focusedT2.hypothesis,
+          error: focusedT2.error,
+          passed: focusedT2.status === "passed",
+          failed: focusedT2.status === "failed",
+          isWinner: focusedT2.isWinner,
+          log: [focusedT2.error, focusedT2.stdout, focusedT2.stderr].filter(Boolean).join("\n\n").trim(),
+          tests: focusedT2.testsTotal ? `${focusedT2.testsPassed}/${focusedT2.testsTotal}` : null,
+        }
+      : null;
+
+  const openReview = () => {
+    if (focus.kind === "lane") openLaneDiff(focus.id);
+    else if (focus.kind === "t2") openEscalationDiff();
+  };
+
+  const downloadPatch = () => {
+    if (!candidate?.diff) return;
+    const blob = new Blob([candidate.diff], { type: "text/x-diff" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${current.filename.replace(/\.[^.]+$/, "")}.${candidate.label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.patch`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const testFile = isCustom ? "custom.test.ts" : current.filename.replace(/\.ts$/, ".test.ts");
+  const tab = (active: boolean) =>
+    `flex h-full shrink-0 items-center gap-2 border-r border-edge px-4 font-mono text-[12px] transition-colors ${
+      active ? "bg-ink text-slate-100 shadow-[inset_0_1px_0_0_var(--color-fast)]" : "text-slate-500 hover:text-slate-300"
+    }`;
+
+  // ── Output panel ──
+  let outputTitle = "baseline run";
+  let outputBody = "";
+  let outputMeta: React.ReactNode = null;
+  if (candidate) {
+    outputTitle = `${candidate.label} · test run`;
+    outputBody = candidate.log || (candidate.streaming ? "Waiting for the patch: tests run as soon as the model finishes writing." : "No test output.");
+    if (candidate.tests) outputMeta = <span className={candidate.passed ? "text-pass" : "text-fail"}>{candidate.tests} tests passed</span>;
+  } else if (previewResult) {
+    outputBody = [previewResult.stdout, previewResult.stderr].filter(Boolean).join("\n").trim();
+    outputMeta = (
+      <span className={previewResult.passed ? "text-pass" : "text-fail"}>
+        {previewResult.testsPassed}/{previewResult.testsTotal} passing · {fmtSeconds(previewResult.durationMs)}
+      </span>
+    );
+  } else if (previewError) {
+    outputBody = previewError;
+  } else {
+    outputBody = previewLoading ? "Running the test suite in a fresh sandbox…" : "";
+  }
+
   return (
-    <div className="mx-auto flex max-w-[1680px] flex-col gap-3 px-4 pb-10">
-      {/* ── Header ── */}
-      <header className="sticky top-0 z-40 -mx-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-edge bg-ink/90 px-4 py-2.5 backdrop-blur">
-        <div className="flex items-center gap-2.5">
-          <Link href="/" title="Back to the Tachyon home page" className="flex items-center gap-2.5">
-          <div className="flex size-7 items-center justify-center rounded-md border border-fast/50 bg-fast/10">
-            <svg viewBox="0 0 24 24" className="size-4 text-fast" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
+    <div className="flex h-dvh flex-col overflow-hidden bg-ink text-slate-200">
+      {/* ── Title bar ── */}
+      <header className="flex h-11 shrink-0 items-center gap-4 border-b border-edge bg-panel px-3">
+        <Link href="/" title="Tachyon home" className="flex items-center gap-2 pr-2">
+          <span className="flex size-6 items-center justify-center rounded border border-fast/40 bg-fast/10">
+            <svg viewBox="0 0 24 24" className="size-3.5 text-fast" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
               <path d="M3 12h6M2 7h9M4 17h7" strokeLinecap="round" />
               <path d="M13 3l8 9-8 9" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
-          </div>
-          <div className="leading-none">
-            <div className="font-mono text-sm font-bold tracking-[0.2em] text-slate-100">TACHYON</div>
-            <div className="mt-0.5 text-[10px] text-slate-500">speculative patch racer</div>
-          </div>
-          </Link>
-          <div className="ml-2 flex items-center gap-1.5 rounded-full border border-edge bg-panel px-2 py-0.5">
-            <span className={`size-1.5 rounded-full ${status.dot}`} />
-            <span className="font-mono text-[10.5px] text-slate-300">{status.label}</span>
-          </div>
+          </span>
+          <span className="font-mono text-[12px] font-bold tracking-[0.2em] text-slate-100">TACHYON</span>
+        </Link>
+        <div className="hidden min-w-0 items-center gap-1.5 font-mono text-[12px] text-slate-500 md:flex">
+          <span>bugs</span>
+          <span className="text-slate-700">/</span>
+          <span className="truncate text-slate-300">{isCustom ? "custom.ts" : current.filename}</span>
+          <span className="ml-3 truncate font-sans text-[12px] text-slate-500">{current.title}</span>
         </div>
-
-        <ScenarioPicker scenarios={scenarios} selectedId={selectedId} disabled={running} onSelect={selectScenario} />
 
         <div className="ml-auto flex items-center gap-3">
           <label
-            className="flex cursor-pointer items-center gap-2 text-[11px] text-slate-400 select-none"
+            className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-400 select-none"
             title="Run Tier 2 escalation after the fast lanes even if one passes. Lane results are never altered."
           >
-            <span className="relative inline-flex">
-              <input
-                type="checkbox"
-                className="peer sr-only"
-                checked={forceEscalation}
-                disabled={running}
-                onChange={(e) => setForceEscalation(e.target.checked)}
-              />
-              <span className="h-4 w-7 rounded-full border border-edge bg-panel transition-colors peer-checked:border-closed/60 peer-checked:bg-closed/20" />
-              <span className="absolute top-0.5 left-0.5 size-3 rounded-full bg-slate-500 transition-transform peer-checked:translate-x-3 peer-checked:bg-closed" />
-            </span>
-            <ChevronsUp className="size-3.5" /> Force Tier 2
+            <input
+              type="checkbox"
+              className="size-3.5 accent-[var(--color-closed)]"
+              checked={forceEscalation}
+              disabled={running}
+              onChange={(e) => setForceEscalation(e.target.checked)}
+            />
+            <ChevronsUp className="size-3.5 text-closed/80" /> Also run Tier 2
           </label>
           {running ? (
             <button
               type="button"
               onClick={stop}
-              className="inline-flex h-9 items-center gap-2 rounded-md border border-fail/60 px-4 text-sm font-semibold text-fail hover:bg-fail/10"
+              className="inline-flex h-7 items-center gap-1.5 rounded border border-fail/60 px-3 text-[12px] font-medium text-fail hover:bg-fail/10"
             >
-              <Square className="size-3.5 fill-current" /> Stop
+              <Square className="size-3 fill-current" /> Stop
             </button>
           ) : (
             <button
               type="button"
               onClick={() => void launch()}
               disabled={launchDisabled}
-              title={config.fireworksConfigured ? "Launch race (⌘↵)" : "Set FIREWORKS_API_KEY to race"}
-              className="inline-flex h-9 items-center gap-2 rounded-md bg-fast px-4 text-sm font-semibold text-ink hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
+              title={config.fireworksConfigured ? "Run the race (⌘↵)" : "Set FIREWORKS_API_KEY to race"}
+              className="inline-flex h-7 items-center gap-2 rounded bg-fast px-3 text-[12px] font-semibold text-ink hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              <Play className="size-3.5 fill-current" />
-              Launch Race
-              <kbd className="rounded bg-ink/20 px-1 font-mono text-[10px]">⌘↵</kbd>
+              <Play className="size-3 fill-current" /> Run race
+              <span className="font-mono text-[10.5px] font-normal text-ink/60">⌘↵</span>
             </button>
           )}
         </div>
       </header>
 
-      {!config.fireworksConfigured && <SetupBanner />}
-
-      <TelemetryBar state={state} raceStartedAt={raceStartedAt} fastModel={config.fastModel} escalationInfo={config.escalation} />
-
-      <BaselineBar
-        result={previewResult}
-        loading={previewLoading && !previewResult}
-        error={previewError}
-        patched={current.modified}
-        winnerLabel={state.phase === "complete" ? winnerLabel : state.winner && state.winner !== "escalation" ? winnerLabel : null}
-        onReviewWinner={reviewWinner}
-      />
-
-      {state.error && (
-        <div role="alert" className="rounded-lg border border-fail/50 bg-fail/[0.07] px-4 py-2 text-xs text-fail">
-          <span className="font-mono font-semibold tracking-wider uppercase">{state.error.kind} error · </span>
-          {state.error.message}
+      {!config.fireworksConfigured && (
+        <div role="alert" className="shrink-0 border-b border-closed/40 bg-closed/[0.07] px-4 py-2 text-[12px] text-closed">
+          FIREWORKS_API_KEY is not set. Add it to <code className="font-mono">.env.local</code> and restart the server; baseline test runs still work.
         </div>
       )}
 
-      <RaceTrack state={state} fastModel={config.fastModel} onOpenDiff={openLaneDiff} />
+      {/* ── Body ── */}
+      <div className="grid min-h-0 flex-1 grid-cols-[248px_minmax(0,1fr)_340px]">
+        <div className="scroll-thin min-h-0 overflow-y-auto border-r border-edge bg-panel">
+          <Explorer
+            scenarios={scenarios}
+            selectedId={selectedId}
+            disabled={running}
+            baselines={baselines}
+            patched={Object.fromEntries(Object.keys(patchedCode).map((k) => [k, true]))}
+            onSelect={selectScenario}
+          />
+        </div>
 
-      {state.escalation && <EscalationBanner escalation={state.escalation} onOpenDiff={openEscalationDiff} />}
+        {/* Editor + output */}
+        <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_200px]">
+          <section aria-label="Editor" className="flex min-h-0 min-w-0 flex-col">
+            <div className="flex h-9 shrink-0 items-stretch border-b border-edge bg-panel">
+              <button type="button" className={tab(focus.kind === "source")} onClick={() => setFocus({ kind: "source" })}>
+                {isCustom ? "custom.ts" : current.filename}
+                {current.modified && <span className="text-[10px] text-pass">M</span>}
+              </button>
+              <button type="button" className={tab(focus.kind === "tests")} onClick={() => setFocus({ kind: "tests" })}>
+                {testFile}
+              </button>
+              {candidate && (
+                <div className={tab(true)}>
+                  <span className={candidate.tone === "closed" ? "text-closed" : "text-fast"}>{candidate.label}</span>
+                  <span className="text-slate-500">{candidate.diff ? "diff" : candidate.streaming ? "live" : ""}</span>
+                  <button type="button" aria-label="Close" onClick={() => setFocus({ kind: "source" })} className="text-slate-500 hover:text-slate-200">
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              )}
+              <div className="ml-auto flex items-center gap-2 px-3">
+                {isCustom && !candidate && (
+                  <label className="flex items-center gap-1.5 font-mono text-[11px] text-slate-500">
+                    name
+                    <input
+                      value={custom.filename}
+                      disabled={running}
+                      maxLength={80}
+                      onChange={(e) => setCustom((c) => ({ ...c, filename: e.target.value }))}
+                      className="h-6 w-28 rounded border border-edge bg-ink px-1.5 text-slate-200 outline-none focus:border-fast/60"
+                    />
+                  </label>
+                )}
+                {current.modified && !candidate && (
+                  <button
+                    type="button"
+                    disabled={running}
+                    onClick={resetSource}
+                    className="inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] text-slate-400 hover:bg-edge/60 hover:text-slate-200 disabled:opacity-40"
+                  >
+                    <RotateCcw className="size-3" /> Restore bug
+                  </button>
+                )}
+              </div>
+            </div>
 
-      <div className="flex items-center justify-between pt-2 font-mono text-[10.5px] text-slate-600">
-        <span>
-          Fast tier: {shortModel(config.fastModel)} × 5 · Tier 2: {config.escalation?.label ?? "not configured"}
-        </span>
-        <span>every PASS / FAIL badge = a real node:test run in an isolated sandbox</span>
+            {/* Candidate header: what this patch claims and what to do with it */}
+            {candidate && (
+              <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-edge px-4 py-2.5">
+                <p className="line-clamp-2 min-w-0 flex-1 basis-80 text-[12.5px] text-slate-400" title={candidate.hypothesis ?? undefined}>
+                  {candidate.error ? (
+                    <span className="text-fail">{candidate.error}</span>
+                  ) : candidate.hypothesis ? (
+                    <>
+                      <span className="mr-2 font-mono text-[10.5px] tracking-wider text-slate-500 uppercase">Hypothesis</span>
+                      {candidate.hypothesis}
+                    </>
+                  ) : (
+                    <span className="text-slate-500">{candidate.streaming ? "Writing the patch. Code appears here as it streams." : "Waiting…"}</span>
+                  )}
+                </p>
+                {candidate.diff && (
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[11px] text-slate-500">
+                      <span className="text-pass">+{diffStats(candidate.diff).added}</span>{" "}
+                      <span className="text-fail">−{diffStats(candidate.diff).removed}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={downloadPatch}
+                      className="inline-flex h-7 items-center gap-1.5 rounded border border-edge px-2.5 text-[11.5px] text-slate-300 hover:border-edge-strong hover:text-slate-100"
+                    >
+                      <Download className="size-3.5" /> .patch
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openReview}
+                      className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-[11.5px] font-medium ${
+                        candidate.passed ? "bg-pass text-ink hover:bg-emerald-400" : "border border-edge text-slate-300 hover:border-edge-strong"
+                      }`}
+                    >
+                      <FlaskConical className="size-3.5" /> Review & apply
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div className="min-h-0 min-w-0 flex-1 bg-ink pt-2">
+              {candidate ? (
+                candidate.diff ? (
+                  <DiffView diff={candidate.diff} />
+                ) : (
+                  <CodeView
+                    text={candidate.stream || candidate.reasoning || ""}
+                    follow={candidate.streaming}
+                    cursor={candidate.streaming}
+                    dim={!candidate.stream && !!candidate.reasoning}
+                  />
+                )
+              ) : isCustom ? (
+                <CodeEditor
+                  key={focus.kind}
+                  label={focus.kind === "tests" ? "Test code" : "Buggy source code"}
+                  value={focus.kind === "tests" ? custom.testCode : custom.code}
+                  disabled={running}
+                  onChange={(v) => setCustom((c) => (focus.kind === "tests" ? { ...c, testCode: v } : { ...c, code: v }))}
+                />
+              ) : (
+                <CodeView text={focus.kind === "tests" ? current.testCode : current.code} />
+              )}
+            </div>
+          </section>
+
+          {/* Output panel */}
+          <section aria-label="Sandbox output" className="flex min-h-0 min-w-0 flex-col border-t border-edge bg-panel">
+            <div className="flex h-8 shrink-0 items-center gap-3 border-b border-edge px-4">
+              <span className="text-[10.5px] font-semibold tracking-[0.14em] text-slate-500 uppercase">Sandbox output</span>
+              <span className="font-mono text-[11px] text-slate-500">{outputTitle}</span>
+              <span className="ml-auto font-mono text-[11px]">{outputMeta}</span>
+            </div>
+            {state.error && (
+              <div role="alert" className="shrink-0 border-b border-fail/30 bg-fail/[0.06] px-4 py-1.5 font-mono text-[11.5px] text-fail">
+                {state.error.kind} error: {state.error.message}
+              </div>
+            )}
+            <pre className="scroll-thin min-h-0 flex-1 overflow-auto px-4 py-2 font-mono text-[11.5px] leading-[18px] whitespace-pre-wrap text-slate-400">
+              {outputBody}
+            </pre>
+          </section>
+        </div>
+
+        <div className="min-h-0 border-l border-edge bg-panel">
+          <RacePanel
+            state={state}
+            metas={metas}
+            raceStartedAt={raceStartedAt}
+            focus={focus}
+            fastModel={config.fastModel}
+            escalationInfo={config.escalation}
+            onFocus={setFocus}
+          />
+        </div>
       </div>
 
-      <SourcePanel
-        key={selectedId}
-        editable={isCustom}
-        title={current.title}
-        description={current.description}
-        filename={current.filename}
-        code={current.code}
-        testCode={current.testCode}
-        modified={current.modified}
-        disabled={running}
-        onChange={(next) => setCustom((c) => ({ ...c, ...next }))}
-        onReset={resetSource}
-      />
+      {/* ── Status bar ── */}
+      <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 font-mono text-[10.5px] text-slate-500">
+        <span className="inline-flex items-center gap-1.5 text-slate-300">
+          <span className={`size-1.5 rounded-full ${status.dot}`} />
+          {status.label}
+        </span>
+        {previewResult && (
+          <span className={previewResult.passed ? "text-pass" : "text-fail"}>
+            {previewResult.passed ? "✓" : "✗"} {current.modified ? "patched" : "baseline"} {previewResult.testsPassed}/{previewResult.testsTotal}
+          </span>
+        )}
+        <span className="ml-auto">lanes {shortModel(config.fastModel)}</span>
+        <span>tier 2 {config.escalation ? shortModel(config.escalation.model) : "off"}</span>
+        <span>sandbox node:test · 8s limit</span>
+      </footer>
 
       {diffTarget && <DiffModal target={diffTarget} onClose={() => setDiffTarget(null)} onApplyAndVerify={applyAndVerify} />}
     </div>
