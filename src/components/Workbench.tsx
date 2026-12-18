@@ -235,6 +235,14 @@ export function Workbench({ scenarios, config }: Props) {
     }
     const result = await verify(code, current.testCode);
     setPreview({ key: `${code}\u0000${current.testCode}`, result, error: null });
+    if (result.passed) {
+      // Let the green confirmation register, then close and show the patched file.
+      setTimeout(() => {
+        setDiffTarget(null);
+        userPicked.current = true;
+        setFocusState({ kind: "source" });
+      }, 1200);
+    }
     return result;
   };
 
@@ -365,6 +373,7 @@ export function Workbench({ scenarios, config }: Props) {
     outputBody = candidate.log || (candidate.streaming ? "Waiting for the patch: tests run as soon as the model finishes writing." : "No test output.");
     if (candidate.tests) outputMeta = <span className={candidate.passed ? "text-pass" : "text-fail"}>{candidate.tests} tests passed</span>;
   } else if (previewResult) {
+    if (current.modified) outputTitle = "patched file · re-verified";
     outputBody = [previewResult.stdout, previewResult.stderr].filter(Boolean).join("\n").trim();
     outputMeta = (
       <span className={previewResult.passed ? "text-pass" : "text-fail"}>
