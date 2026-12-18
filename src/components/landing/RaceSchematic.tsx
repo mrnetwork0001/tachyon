@@ -1,0 +1,75 @@
+// Decorative diagram of how a race resolves. Not live data: the real race lives at /app.
+
+// One shared cycle so the loop stays in sync; lanes differ only in how fast they stream.
+const CYCLE_S = 6;
+const ROWS = [
+  { name: "Surgical", ease: "cubic-bezier(.5,.1,.6,1)", result: "fail" },
+  { name: "Structural", ease: "cubic-bezier(.05,.9,.2,1)", result: "win" },
+  { name: "Defensive", ease: "cubic-bezier(.6,.05,.5,1)", result: "fail" },
+  { name: "Rewrite", ease: "cubic-bezier(.8,0,.6,1)", result: "pass" },
+  { name: "Contrarian", ease: "cubic-bezier(.4,.2,.7,1)", result: "fail" },
+] as const;
+
+const RESULT = {
+  win: { label: "WINNER", className: "bg-pass text-ink" },
+  pass: { label: "PASS", className: "border border-pass/50 text-pass" },
+  fail: { label: "FAIL", className: "border border-fail/50 text-fail" },
+} as const;
+
+export function RaceSchematic() {
+  return (
+    <figure className="overflow-hidden rounded-xl border border-edge bg-panel shadow-[0_30px_80px_-40px_rgb(34_211_238/0.35)]">
+      <div className="flex items-center justify-between border-b border-edge px-4 py-2.5">
+        <div className="flex items-center gap-2 font-mono text-[11px] text-slate-400">
+          <span className="size-1.5 animate-pulse rounded-full bg-fast" />
+          race · 5 lanes · real sandbox
+        </div>
+        <div className="flex gap-1.5" aria-hidden>
+          <span className="size-2 rounded-full bg-edge-strong" />
+          <span className="size-2 rounded-full bg-edge-strong" />
+          <span className="size-2 rounded-full bg-edge-strong" />
+        </div>
+      </div>
+
+      <div className="border-b border-edge bg-fail/[0.06] px-4 py-2 font-mono text-[11px] text-fail">
+        ✖ baseline 1/6 passing · burst grants 10 of capacity 5
+      </div>
+
+      <ul className="space-y-3 px-4 py-4">
+        {ROWS.map((row, i) => {
+          const result = RESULT[row.result];
+          const barColor = row.result === "fail" ? "bg-fail/70" : "bg-pass";
+          return (
+            <li key={row.name} className="grid grid-cols-[88px_1fr_64px] items-center gap-3">
+              <span className="font-mono text-[11px] text-slate-400">
+                <span className="text-slate-600">L{i + 1} </span>
+                {row.name}
+              </span>
+              <div className="relative h-2 overflow-hidden rounded-full bg-edge">
+                <div
+                  className="absolute inset-y-0 left-0 rounded-full bg-fast"
+                  style={{ animation: `lane-fill ${CYCLE_S}s ${row.ease} infinite` }}
+                />
+                <div
+                  className={`absolute inset-0 rounded-full ${barColor}`}
+                  style={{ animation: `lane-result ${CYCLE_S}s linear infinite` }}
+                />
+              </div>
+              <span
+                className={`justify-self-end rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tracking-wider ${result.className}`}
+                style={{ animation: `lane-result ${CYCLE_S}s linear infinite` }}
+              >
+                {result.label}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <figcaption className="flex items-center justify-between border-t border-edge px-4 py-2.5 font-mono text-[11px] text-slate-500">
+        <span>first verified green patch wins</span>
+        <span className="text-closed">all fail → Tier 2 escalation</span>
+      </figcaption>
+    </figure>
+  );
+}
