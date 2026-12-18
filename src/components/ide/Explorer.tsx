@@ -19,13 +19,54 @@ interface Props {
   baselines: Record<string, { passed: number; total: number } | undefined>;
   patched: Record<string, boolean>;
   onSelect: (id: string) => void;
+  /** Collapsed: a slim rail of file icons. */
+  collapsed?: boolean;
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <div className="px-4 pt-4 pb-1.5 text-[10.5px] font-semibold tracking-[0.14em] text-slate-500 uppercase">{children}</div>;
 }
 
-export function Explorer({ scenarios, selectedId, disabled, baselines, patched, onSelect }: Props) {
+export function Explorer({ scenarios, selectedId, disabled, baselines, patched, onSelect, collapsed = false }: Props) {
+  if (collapsed) {
+    const railItem = (active: boolean) =>
+      `relative flex h-10 w-full items-center justify-center border-l-2 transition-colors disabled:cursor-not-allowed ${
+        active ? "border-fast bg-edge/50 text-fast" : "border-transparent text-slate-500 hover:bg-edge/25 hover:text-slate-300"
+      }`;
+    return (
+      <nav aria-label="Bugs" className="flex h-full flex-col pt-2">
+        {scenarios.map((s) => {
+          const active = s.id === selectedId;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              title={`${s.filename} · ${s.subtitle}`}
+              aria-label={s.filename}
+              disabled={disabled && !active}
+              onClick={() => onSelect(s.id)}
+              className={railItem(active)}
+            >
+              <FileCode2 className="size-4" />
+              <span className={`absolute right-3 bottom-2 size-1.5 rounded-full ${DIFFICULTY_DOT[s.difficulty]}`} />
+            </button>
+          );
+        })}
+        <div className="mx-3 my-2 border-t border-edge" />
+        <button
+          type="button"
+          title="custom.ts · paste your own code and tests"
+          aria-label="custom.ts"
+          disabled={disabled && selectedId !== CUSTOM_ID}
+          onClick={() => onSelect(CUSTOM_ID)}
+          className={railItem(selectedId === CUSTOM_ID)}
+        >
+          <FilePlus2 className="size-4" />
+        </button>
+      </nav>
+    );
+  }
+
   const item = (active: boolean) =>
     `group flex w-full items-start gap-2.5 border-l-2 px-4 py-2 text-left transition-colors disabled:cursor-not-allowed ${
       active ? "border-fast bg-edge/50" : "border-transparent hover:bg-edge/25"

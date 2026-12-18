@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUp, Download, FlaskConical, Play, RotateCcw, Square, X } from "lucide-react";
+import { ChevronsUp, Download, FlaskConical, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Square, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CUSTOM_STARTER_CODE, CUSTOM_STARTER_TESTS } from "@/lib/customStarter";
@@ -51,6 +51,31 @@ export function Workbench({ scenarios, config }: Props) {
   const [previewLoading, setPreviewLoading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const [focus, setFocusState] = useState<Focus>({ kind: "source" });
+  const [explorerOpen, setExplorerOpen] = useState(true);
+
+  // Restore the sidebar preference after hydration (localStorage is client-only).
+  useEffect(() => {
+    if (localStorage.getItem("tachyon.explorer") === "closed") setExplorerOpen(false);
+  }, []);
+
+  const toggleExplorer = useCallback(() => {
+    setExplorerOpen((open) => {
+      localStorage.setItem("tachyon.explorer", open ? "closed" : "open");
+      return !open;
+    });
+  }, []);
+
+  // ⌘B / Ctrl+B toggles the sidebar, as in most editors.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        toggleExplorer();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [toggleExplorer]);
   /** Set once the user picks something in the race panel; stops auto-follow until the next launch. */
   const userPicked = useRef(false);
   const [baselines, setBaselines] = useState<Record<string, { passed: number; total: number } | undefined>>({});
@@ -356,6 +381,16 @@ export function Workbench({ scenarios, config }: Props) {
     <div className="flex h-dvh flex-col overflow-hidden bg-ink text-slate-200">
       {/* ── Title bar ── */}
       <header className="flex h-11 shrink-0 items-center gap-4 border-b border-edge bg-panel px-3">
+        <button
+          type="button"
+          onClick={toggleExplorer}
+          aria-label={explorerOpen ? "Collapse sidebar" : "Expand sidebar"}
+          aria-expanded={explorerOpen}
+          title={`${explorerOpen ? "Collapse" : "Expand"} sidebar (⌘B)`}
+          className="flex size-7 items-center justify-center rounded text-slate-500 hover:bg-edge/60 hover:text-slate-200"
+        >
+          {explorerOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
+        </button>
         <Link href="/" title="Tachyon home" className="flex items-center gap-2 pr-2">
           <span className="flex size-6 items-center justify-center rounded border border-fast/40 bg-fast/10">
             <svg viewBox="0 0 24 24" className="size-3.5 text-fast" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
@@ -416,9 +451,14 @@ export function Workbench({ scenarios, config }: Props) {
       )}
 
       {/* ── Body ── */}
-      <div className="grid min-h-0 flex-1 grid-cols-[248px_minmax(0,1fr)_340px]">
+      <div
+        className={`grid min-h-0 flex-1 transition-[grid-template-columns] duration-200 ease-out ${
+          explorerOpen ? "grid-cols-[248px_minmax(0,1fr)_340px]" : "grid-cols-[48px_minmax(0,1fr)_340px]"
+        }`}
+      >
         <div className="scroll-thin min-h-0 overflow-y-auto border-r border-edge bg-panel">
           <Explorer
+            collapsed={!explorerOpen}
             scenarios={scenarios}
             selectedId={selectedId}
             disabled={running}
