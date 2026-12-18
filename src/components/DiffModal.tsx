@@ -90,7 +90,10 @@ function SplitCell({ cell }: { cell: Cell }) {
 }
 
 export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
-  const [mode, setMode] = useState<"split" | "unified">("split");
+  // Side-by-side needs width; phones start in unified view.
+  const [mode, setMode] = useState<"split" | "unified">(() =>
+    typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "unified" : "split",
+  );
   const [verifying, setVerifying] = useState(false);
   const [verify, setVerify] = useState<SandboxResult | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
@@ -140,10 +143,10 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
       role="dialog"
       aria-modal="true"
       aria-label={`Patch diff — ${target.title}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm max-md:p-0"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="flex max-h-[90vh] w-full max-w-6xl animate-pop flex-col overflow-hidden rounded-lg border border-edge-strong bg-panel shadow-2xl">
+      <div className="flex max-h-[90vh] w-full max-w-6xl animate-pop flex-col overflow-hidden rounded-lg border border-edge-strong bg-panel shadow-2xl max-md:h-dvh max-md:max-h-none max-md:rounded-none max-md:border-0">
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-edge px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUp, Download, FlaskConical, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Square, X } from "lucide-react";
+import { ChevronsUp, Code2, Download, Files, Flag, FlaskConical, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Square, SquareTerminal, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CUSTOM_STARTER_CODE, CUSTOM_STARTER_TESTS } from "@/lib/customStarter";
@@ -18,6 +18,21 @@ import { RacePanel, type Focus } from "./ide/RacePanel";
 interface Props {
   scenarios: Scenario[];
   config: AppConfigStatus;
+}
+
+type MobileTab = "bugs" | "code" | "race" | "output";
+
+/** True below the md breakpoint (phones), where the workspace shows one pane at a time. */
+function useIsMobile(): boolean {
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  return mobile;
 }
 
 interface Preview {
@@ -52,6 +67,8 @@ export function Workbench({ scenarios, config }: Props) {
   const abortRef = useRef<AbortController | null>(null);
   const [focus, setFocusState] = useState<Focus>({ kind: "source" });
   const [explorerOpen, setExplorerOpen] = useState(true);
+  const [mobileTab, setMobileTab] = useState<MobileTab>("code");
+  const isMobile = useIsMobile();
 
   // Restore the sidebar preference after hydration (localStorage is client-only).
   useEffect(() => {
@@ -139,6 +156,7 @@ export function Workbench({ scenarios, config }: Props) {
     dispatch({ type: "reset" });
     setRaceStartedAt(null);
     setFocusState({ kind: "source" });
+    setMobileTab("code");
   };
 
   const launch = useCallback(async () => {
@@ -154,6 +172,8 @@ export function Workbench({ scenarios, config }: Props) {
         setRaceStartedAt(performance.now());
         // Follow lane 1's live stream in the editor until a winner appears.
         setFocusState({ kind: "lane", id: event.lanes[0]?.id ?? "surgical" });
+        // Phones watch the race itself.
+        setMobileTab("race");
       }
       if (event.type === "race:complete" || (event.type === "race:error" && event.kind !== "runtime")) finished = true;
       dispatch({ type: "event", event });
@@ -264,12 +284,18 @@ export function Workbench({ scenarios, config }: Props) {
   const setFocus = (next: Focus) => {
     userPicked.current = true;
     setFocusState(next);
+    if (next.kind === "lane" || next.kind === "t2") setMobileTab("code");
   };
 
   // Jump to the winning patch as soon as one is verified (unless the user is browsing).
   useEffect(() => {
     if (state.winner && !userPicked.current) {
       setFocusState(state.winner === "escalation" ? { kind: "t2" } : { kind: "lane", id: state.winner });
+      // On phones, let the winner flag show on the race tab for a moment, then open the diff.
+      const t = setTimeout(() => {
+        if (!userPicked.current) setMobileTab("code");
+      }, 1400);
+      return () => clearTimeout(t);
     }
   }, [state.winner]);
 
@@ -396,7 +422,7 @@ export function Workbench({ scenarios, config }: Props) {
           aria-label={explorerOpen ? "Collapse sidebar" : "Expand sidebar"}
           aria-expanded={explorerOpen}
           title={`${explorerOpen ? "Collapse" : "Expand"} sidebar (⌘B)`}
-          className="flex size-7 items-center justify-center rounded text-slate-500 hover:bg-edge/60 hover:text-slate-200"
+          className="flex size-7 items-center justify-center rounded text-slate-500 hover:bg-edge/60 hover:text-slate-200 max-md:hidden"
         >
           {explorerOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
         </button>
@@ -428,7 +454,8 @@ export function Workbench({ scenarios, config }: Props) {
               disabled={running}
               onChange={(e) => setForceEscalation(e.target.checked)}
             />
-            <ChevronsUp className="size-3.5 text-closed/80" /> Also run Tier 2
+            <ChevronsUp className="size-3.5 text-closed/80" /> <span className="max-sm:hidden">Also run Tier 2</span>
+            <span className="sm:hidden">Tier 2</span>
           </label>
           {running ? (
             <button
@@ -447,7 +474,7 @@ export function Workbench({ scenarios, config }: Props) {
               className="inline-flex h-7 items-center gap-2 rounded bg-fast px-3 text-[12px] font-semibold text-ink hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <Play className="size-3 fill-current" /> Run race
-              <span className="font-mono text-[10.5px] font-normal text-ink/60">⌘↵</span>
+              <span className="font-mono text-[10.5px] font-normal text-ink/60 max-md:hidden">⌘↵</span>
             </button>
           )}
         </div>
@@ -461,13 +488,13 @@ export function Workbench({ scenarios, config }: Props) {
 
       {/* ── Body ── */}
       <div
-        className={`grid min-h-0 flex-1 transition-[grid-template-columns] duration-200 ease-out ${
-          explorerOpen ? "grid-cols-[248px_minmax(0,1fr)_340px]" : "grid-cols-[48px_minmax(0,1fr)_340px]"
+        className={`grid min-h-0 flex-1 grid-cols-1 transition-[grid-template-columns] duration-200 ease-out ${
+          explorerOpen ? "md:grid-cols-[248px_minmax(0,1fr)_340px]" : "md:grid-cols-[48px_minmax(0,1fr)_340px]"
         }`}
       >
-        <div className="scroll-thin min-h-0 overflow-y-auto border-r border-edge bg-panel">
+        <div className={`scroll-thin min-h-0 overflow-y-auto border-edge bg-panel md:border-r ${mobileTab === "bugs" ? "" : "max-md:hidden"}`}>
           <Explorer
-            collapsed={!explorerOpen}
+            collapsed={!explorerOpen && !isMobile}
             scenarios={scenarios}
             selectedId={selectedId}
             disabled={running}
@@ -478,9 +505,13 @@ export function Workbench({ scenarios, config }: Props) {
         </div>
 
         {/* Editor + output */}
-        <div className="grid min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_200px]">
-          <section aria-label="Editor" className="flex min-h-0 min-w-0 flex-col">
-            <div className="flex h-9 shrink-0 items-stretch border-b border-edge bg-panel">
+        <div
+          className={`flex min-h-0 min-w-0 flex-col md:grid md:grid-rows-[minmax(0,1fr)_200px] ${
+            mobileTab === "code" || mobileTab === "output" ? "" : "max-md:hidden"
+          }`}
+        >
+          <section aria-label="Editor" className={`flex min-h-0 min-w-0 flex-col max-md:flex-1 ${mobileTab === "code" ? "" : "max-md:hidden"}`}>
+            <div className="scroll-thin flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-edge bg-panel">
               <button type="button" className={tab(focus.kind === "source")} onClick={() => setFocus({ kind: "source" })}>
                 {isCustom ? "custom.ts" : current.filename}
                 {current.modified && <span className="text-[10px] text-pass">M</span>}
@@ -592,7 +623,7 @@ export function Workbench({ scenarios, config }: Props) {
           </section>
 
           {/* Output panel */}
-          <section aria-label="Sandbox output" className="flex min-h-0 min-w-0 flex-col border-t border-edge bg-panel">
+          <section aria-label="Sandbox output" className={`flex min-h-0 min-w-0 flex-col max-md:flex-1 ${mobileTab === "output" ? "" : "max-md:hidden"} border-t border-edge bg-panel`}>
             <div className="flex h-8 shrink-0 items-center gap-3 border-b border-edge px-4">
               <span className="text-[10.5px] font-semibold tracking-[0.14em] text-slate-500 uppercase">Sandbox output</span>
               <span className="font-mono text-[11px] text-slate-500">{outputTitle}</span>
@@ -609,7 +640,7 @@ export function Workbench({ scenarios, config }: Props) {
           </section>
         </div>
 
-        <div className="min-h-0 border-l border-edge bg-panel">
+        <div className={`min-h-0 border-edge bg-panel md:border-l ${mobileTab === "race" ? "" : "max-md:hidden"}`}>
           <RacePanel
             state={state}
             metas={metas}
@@ -623,7 +654,7 @@ export function Workbench({ scenarios, config }: Props) {
       </div>
 
       {/* ── Status bar ── */}
-      <footer className="flex h-6 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 font-mono text-[10.5px] text-slate-500">
+      <footer className="flex h-6 shrink-0 items-center gap-4 max-md:hidden border-t border-edge bg-panel px-3 font-mono text-[10.5px] text-slate-500">
         <span className="inline-flex items-center gap-1.5 text-slate-300">
           <span className={`size-1.5 rounded-full ${status.dot}`} />
           {status.label}
@@ -637,6 +668,44 @@ export function Workbench({ scenarios, config }: Props) {
         <span>tier 2 {config.escalation ? shortModel(config.escalation.model) : "off"}</span>
         <span>sandbox node:test · 8s limit</span>
       </footer>
+
+      {/* ── Phone tab bar ── */}
+      <nav
+        aria-label="Workspace"
+        className="grid shrink-0 grid-cols-4 border-t border-edge bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {(
+          [
+            { id: "bugs", label: "Bugs", icon: Files },
+            { id: "code", label: "Code", icon: Code2 },
+            { id: "race", label: "Race", icon: state.winner ? Flag : Timer },
+            { id: "output", label: "Output", icon: SquareTerminal },
+          ] as const
+        ).map((t) => {
+          const active = mobileTab === t.id;
+          const live = t.id === "race" && running;
+          const won = t.id === "race" && !!state.winner;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => {
+                if (t.id === "code") userPicked.current = true;
+                setMobileTab(t.id);
+              }}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex h-14 flex-col items-center justify-center gap-1 ${active ? "text-fast" : "text-slate-500"}`}
+            >
+              {active && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 bg-fast" />}
+              <span className="relative">
+                <t.icon className={`size-[18px] ${won ? "text-pass" : ""}`} />
+                {live && <span className="absolute -top-0.5 -right-1 size-2 animate-pulse rounded-full bg-fast" />}
+              </span>
+              <span className="font-mono text-[10px] tracking-[0.12em] uppercase">{t.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {diffTarget && <DiffModal target={diffTarget} onClose={() => setDiffTarget(null)} onApplyAndVerify={applyAndVerify} />}
     </div>
