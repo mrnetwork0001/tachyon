@@ -13,6 +13,9 @@ import { SCENARIOS } from "@/lib/scenarios";
 export const dynamic = "force-dynamic";
 
 const WRAP = "mx-auto w-full max-w-[calc(50%+36rem)] px-5";
+// The header bar sits wider than the content: its side margins are half of the content's
+// (content margin = 25vw − 18rem, so header width = 100vw − 2 × (12.5vw − 9rem) = 75% + 18rem).
+const HEADER_WRAP = "mx-auto w-full max-w-[calc(75%+18rem)] px-5";
 
 const DIFFICULTY = {
   hard: "border-slate-500/50 text-slate-300",
@@ -127,7 +130,7 @@ export default function Landing() {
       <div aria-hidden className="landing-stage" />
       {/* ── Nav ── */}
       <header className="sticky top-0 z-40 border-b border-edge bg-ink/70 backdrop-blur-md">
-        <nav className={`${WRAP} flex items-center gap-6 py-3`}>
+        <nav className={`${HEADER_WRAP} flex items-center gap-6 py-3`}>
           <Link href="/" className="flex items-center gap-2.5">
             <span className="flex size-7 items-center justify-center rounded-md border border-fast/50 bg-fast/10">
               <TachyonMark className="size-4 text-fast" />
