@@ -538,10 +538,10 @@ export function Workbench({ scenarios, config }: Props) {
           <span className="ml-3 truncate font-sans text-[12px] text-slate-500">{current.title}</span>
         </div>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-2 md:gap-3">
           {notice && <span className="font-mono text-[10.5px] text-fast max-md:hidden">{notice}</span>}
           <label
-            className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-400 select-none"
+            className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-400 select-none max-md:hidden"
             title="Cancel the lanes that are still writing as soon as one patch passes the real tests."
           >
             <input
@@ -555,7 +555,7 @@ export function Workbench({ scenarios, config }: Props) {
             <span className="lg:hidden">Stop on green</span>
           </label>
           <label
-            className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-400 select-none"
+            className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-400 select-none max-md:hidden"
             title="Run Tier 2 escalation after the fast lanes even if one passes. Lane results are never altered."
           >
             <input
@@ -572,7 +572,7 @@ export function Workbench({ scenarios, config }: Props) {
             <button
               type="button"
               onClick={stop}
-              className="inline-flex h-7 items-center gap-1.5 rounded border border-fail/60 px-3 text-[12px] font-medium text-fail hover:bg-fail/10"
+              className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded border border-fail/60 px-3 text-[12px] font-medium whitespace-nowrap text-fail hover:bg-fail/10 md:h-7"
             >
               <Square className="size-3 fill-current" /> Stop
             </button>
@@ -582,7 +582,7 @@ export function Workbench({ scenarios, config }: Props) {
               onClick={() => void launch()}
               disabled={launchDisabled}
               title={config.fireworksConfigured ? "Run the race (⌘↵)" : "Set FIREWORKS_API_KEY to race"}
-              className="inline-flex h-7 items-center gap-2 rounded bg-fast px-3 text-[12px] font-semibold text-ink hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-8 shrink-0 items-center gap-2 rounded bg-fast px-3 text-[12px] font-semibold whitespace-nowrap text-ink hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 md:h-7"
             >
               <Play className="size-3 fill-current" /> Run race
               <span className="font-mono text-[10.5px] font-normal text-ink/60 max-md:hidden">⌘↵</span>
@@ -774,6 +774,11 @@ export function Workbench({ scenarios, config }: Props) {
             onClearHistory={clearRaceHistory}
             onExportReport={exportReport}
             onShareReplay={() => void shareReplay()}
+            stopOnFirstGreen={stopOnFirstGreen}
+            forceEscalation={forceEscalation}
+            onStopOnFirstGreenChange={setStopOnFirstGreen}
+            onForceEscalationChange={setForceEscalation}
+            controlsDisabled={running}
           />
         </div>
       </div>
@@ -821,7 +826,9 @@ export function Workbench({ scenarios, config }: Props) {
                 setMobileTab(t.id);
               }}
               aria-current={active ? "page" : undefined}
-              className={`relative flex h-14 flex-col items-center justify-center gap-1 ${active ? "text-fast" : "text-slate-500"}`}
+              className={`relative flex h-14 flex-col items-center justify-center gap-1 transition-colors active:bg-edge/40 ${
+                active ? "bg-fast/[0.06] text-fast" : "text-slate-500"
+              }`}
             >
               {active && <span aria-hidden className="absolute inset-x-5 top-0 h-0.5 bg-fast" />}
               <span className="relative">

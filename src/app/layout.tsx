@@ -12,6 +12,8 @@ export const metadata: Metadata = {
     "Five speculative patches race on four Fireworks ultra-fast open-weight models; every patch is tested in a real sandbox and the first verified green one wins, with closed-model escalation if all five fail.",
 };
 
+export const viewport = { themeColor: "#090b10", colorScheme: "dark" as const };
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">

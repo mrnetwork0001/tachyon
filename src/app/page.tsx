@@ -1,6 +1,7 @@
 import { ChevronsUp, CircleCheck, ExternalLink, KeyRound } from "lucide-react";
 import Link from "next/link";
 import { LandingEffects } from "@/components/landing/LandingEffects";
+import { MobileNav } from "@/components/landing/MobileNav";
 import { RaceSchematic } from "@/components/landing/RaceSchematic";
 import { describeEscalation } from "@/lib/escalation";
 import { getFireworksConfig } from "@/lib/fireworks";
@@ -31,8 +32,8 @@ function LaunchButton({ size = "md" }: { size?: "md" | "lg" }) {
   return (
     <Link
       href="/app"
-      className={`inline-flex items-center rounded-md bg-fast font-semibold text-ink transition-colors hover:bg-cyan-300 ${
-        size === "lg" ? "h-12 px-6 text-base" : "h-9 px-4 text-sm"
+      className={`inline-flex items-center justify-center rounded-md bg-fast font-semibold text-ink transition-colors hover:bg-cyan-300 ${
+        size === "lg" ? "h-12 w-full px-6 text-base sm:w-auto" : "h-9 px-4 text-sm"
       }`}
     >
       Launch App
@@ -46,8 +47,8 @@ function KeyLink({ href, children, size = "md" }: { href: string; children: Reac
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center gap-2 rounded-md border border-edge-strong bg-panel font-medium text-slate-200 transition-colors hover:border-fast/50 hover:text-white ${
-        size === "lg" ? "h-12 px-5 text-base" : "h-9 px-3.5 text-sm"
+      className={`inline-flex items-center justify-center gap-2 rounded-md border border-edge-strong bg-panel font-medium text-slate-200 transition-colors hover:border-fast/50 hover:text-white ${
+        size === "lg" ? "h-12 w-full px-5 text-base sm:w-auto" : "h-9 px-3.5 text-sm"
       }`}
     >
       <KeyRound className="size-4 text-fast" />
@@ -122,7 +123,7 @@ export default function Landing() {
   ];
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen pb-20 md:pb-0">
       {/* ── Nav ── */}
       <header className="sticky top-0 z-40 border-b border-edge bg-ink/85 backdrop-blur">
         <nav className={`${WRAP} flex items-center gap-6 py-3`}>
@@ -143,6 +144,18 @@ export default function Landing() {
             <a href="#scenarios" className="nav-link hover:text-slate-100">Bugs</a>
             <a href="#setup" className="nav-link hover:text-slate-100">Setup</a>
           </div>
+          <MobileNav
+            links={[
+              { href: "#how", label: "How it works" },
+              { href: "#measured", label: "Measured" },
+              { href: "#features", label: "Features" },
+              { href: "#lanes", label: "The five lanes" },
+              { href: "#scenarios", label: "Bugs to try" },
+              { href: "#setup", label: "Setup" },
+            ]}
+            apiKeysUrl={FIREWORKS_API_KEYS_URL}
+            githubUrl="https://github.com/mrnetwork0001/tachyon"
+          />
         </nav>
       </header>
 
@@ -174,7 +187,7 @@ export default function Landing() {
                 open models. Each fix runs against the real test suite in an isolated sandbox, and the first verified
                 green patch is ready to apply in one click. If all five fail, a closed frontier model takes over.
               </p>
-              <div className="mt-8 flex flex-wrap items-center gap-3">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <LaunchButton size="lg" />
                 <KeyLink href={FIREWORKS_API_KEYS_URL} size="lg">
                   Get a Fireworks API key
@@ -313,6 +326,7 @@ export default function Landing() {
                 </tbody>
               </table>
             </div>
+            <p className="mt-2 font-mono text-[10.5px] text-slate-600 md:hidden">swipe the table sideways →</p>
             <p className="mt-3 font-mono text-[11px] text-slate-500">
               Baseline and lanes passed: measured · First green patch and aggregate tok/s: measured · Speedup: estimate.
             </p>

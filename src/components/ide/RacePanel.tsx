@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FileText, Flag, Link2, Loader2, X } from "lucide-react";
+import { Check, ChevronsUp, FileText, Flag, Link2, Loader2, X } from "lucide-react";
 import { fmtInt, fmtSeconds } from "@/lib/format";
 import type { HistoryEntry } from "@/lib/history";
 import { laneModelLabel } from "@/lib/lanes";
@@ -25,6 +25,12 @@ interface Props {
   onClearHistory?: () => void;
   onExportReport?: () => void;
   onShareReplay?: () => void;
+  /** Race options, shown inside the panel on phones (the title bar hides them below md). */
+  stopOnFirstGreen?: boolean;
+  forceEscalation?: boolean;
+  onStopOnFirstGreenChange?: (next: boolean) => void;
+  onForceEscalationChange?: (next: boolean) => void;
+  controlsDisabled?: boolean;
 }
 
 function StatusMark({ status }: { status: LaneStatus | "idle" }) {
@@ -118,6 +124,11 @@ export function RacePanel({
   onClearHistory,
   onExportReport,
   onShareReplay,
+  stopOnFirstGreen = false,
+  forceEscalation = false,
+  onStopOnFirstGreenChange,
+  onForceEscalationChange,
+  controlsDisabled = false,
 }: Props) {
   const running = isRunning(state);
   const now = useNow(running);
@@ -171,6 +182,31 @@ export function RacePanel({
           )}
         </div>
       </div>
+
+      {onStopOnFirstGreenChange && onForceEscalationChange && (
+        <div className="flex shrink-0 flex-wrap items-center gap-x-5 gap-y-1.5 border-b border-edge px-4 py-2.5 md:hidden">
+          <label className="flex min-h-8 cursor-pointer items-center gap-2 text-[12.5px] text-slate-300 select-none">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--color-fast)]"
+              checked={stopOnFirstGreen}
+              disabled={controlsDisabled}
+              onChange={(e) => onStopOnFirstGreenChange(e.target.checked)}
+            />
+            <Flag className="size-3.5 text-fast/80" /> Stop on first green
+          </label>
+          <label className="flex min-h-8 cursor-pointer items-center gap-2 text-[12.5px] text-slate-300 select-none">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--color-closed)]"
+              checked={forceEscalation}
+              disabled={controlsDisabled}
+              onChange={(e) => onForceEscalationChange(e.target.checked)}
+            />
+            <ChevronsUp className="size-3.5 text-closed/80" /> Also run Tier 2
+          </label>
+        </div>
+      )}
 
       <div className="grid shrink-0 grid-cols-3 gap-3 border-b border-edge px-4 py-3.5">
         <Stat label="first green patch" value={ttgp} tone={ttgpTone} />
@@ -249,7 +285,7 @@ export function RacePanel({
       </ol>
 
       {onClearHistory && (
-        <div className="scroll-thin max-h-[230px] shrink-0 overflow-y-auto border-t border-edge">
+        <div className="scroll-thin max-h-[230px] shrink-0 overflow-y-auto border-t border-edge max-md:hidden">
           <HistoryPanel history={history} onClear={onClearHistory} />
         </div>
       )}
