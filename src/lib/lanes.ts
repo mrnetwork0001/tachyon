@@ -54,13 +54,60 @@ export const LANE_SPECS: LaneSpec[] = [
   },
 ];
 
-export function laneMetas(model: string): LaneMeta[] {
+// Heterogeneous lanes: each strategy runs on a Fireworks ultra-fast open-weight model, so the
+// race is 5 strategies × 4 models. All four are open weights served on Fireworks.
+export const ULTRAFAST_DEEPSEEK_1214 = "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast";
+export const ULTRAFAST_DEEPSEEK_1017 = "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast";
+export const ULTRAFAST_KIMI = "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast";
+export const FAST_GLM = "accounts/fireworks/routers/glm-5p3-fast";
+
+/** Default model per lane. Override with FIREWORKS_LANE_MODELS (see laneModelsFromEnv). */
+export const DEFAULT_LANE_MODELS: Record<LaneId, string> = {
+  surgical: ULTRAFAST_DEEPSEEK_1214,
+  structural: ULTRAFAST_KIMI,
+  defensive: ULTRAFAST_DEEPSEEK_1017,
+  rewrite: FAST_GLM,
+  contrarian: ULTRAFAST_DEEPSEEK_1214,
+};
+
+/** Short human label for a model id, e.g. "DeepSeek V4.1 Flash 1214". */
+export function laneModelLabel(model: string): string {
+  const id = (model.split("/").pop() ?? model).replace(/-ultrafast$/, "");
+  if (/^deepseek-v4p1-flash-1214/.test(id)) return "DeepSeek V4.1 Flash 1214";
+  if (/^deepseek-v4p1-flash-1017/.test(id)) return "DeepSeek V4.1 Flash 1017";
+  if (/^deepseek-v4p1-flash/.test(id)) return "DeepSeek V4.1 Flash";
+  if (/^kimi-k3p1-pro/.test(id)) return "Kimi K3.1 Pro";
+  if (/^kimi-k3/.test(id)) return "Kimi K3";
+  if (/^glm-5p3/.test(id)) return "GLM 5.3 Flash";
+  return id;
+}
+
+/**
+ * Parse FIREWORKS_LANE_MODELS="surgical=modelA,rewrite=modelB,...". Unset lanes keep their default.
+ * Unknown lane ids are ignored. Client-safe (reads process.env only when defined).
+ */
+export function laneModelsFromEnv(env: Record<string, string | undefined> = {}): Record<LaneId, string> {
+  const out = { ...DEFAULT_LANE_MODELS };
+  const raw = env.FIREWORKS_LANE_MODELS?.trim();
+  if (!raw) return out;
+  for (const pair of raw.split(",")) {
+    const eq = pair.indexOf("=");
+    if (eq === -1) continue;
+    const id = pair.slice(0, eq).trim() as LaneId;
+    const model = pair.slice(eq + 1).trim();
+    if (model && id in out) out[id] = model;
+  }
+  return out;
+}
+
+/** Per-lane metadata. Accepts either one shared model id or a model per lane. */
+export function laneMetas(models: string | Partial<Record<LaneId, string>>): LaneMeta[] {
   return LANE_SPECS.map((spec, i) => ({
     id: spec.id,
     index: i + 1,
     name: spec.name,
     strategy: spec.strategy,
     temperature: spec.temperature,
-    model,
+    model: typeof models === "string" ? models : (models[spec.id] ?? DEFAULT_LANE_MODELS[spec.id]),
   }));
 }

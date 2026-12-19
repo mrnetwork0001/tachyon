@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { describeEscalation } from "@/lib/escalation";
 import { getFireworksConfig } from "@/lib/fireworks";
+import { laneModelsFromEnv } from "@/lib/lanes";
 import { SCENARIOS } from "@/lib/scenarios";
 import type { ScenariosResponse } from "@/lib/types";
 
@@ -15,6 +16,7 @@ export function GET() {
       fireworksConfigured: fw.configured,
       fastModel: fw.fastModel,
       escalation: describeEscalation(),
+      laneModels: laneModelsFromEnv(process.env),
     },
   };
   return NextResponse.json(body);

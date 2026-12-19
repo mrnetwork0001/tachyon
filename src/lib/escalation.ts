@@ -82,6 +82,8 @@ function streamAnthropic(apiKey: string): TextStreamer {
       tokPerSec: meter.tokPerSec,
       elapsedMs: meter.finalElapsedMs,
       ttftMs: meter.ttftMs,
+      promptTokens: final.usage.input_tokens,
+      cachedTokens: final.usage.cache_read_input_tokens ?? 0,
     };
   };
 }

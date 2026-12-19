@@ -43,6 +43,10 @@ export interface StreamResult {
   elapsedMs: number;
   /** Request start → first token. */
   ttftMs: number | null;
+  /** Provider-reported prompt tokens (when available). */
+  promptTokens?: number;
+  /** Provider-reported cached prompt tokens (when available). */
+  cachedTokens?: number;
 }
 
 export type TextStreamer = (req: StreamRequest, onProgress: (p: StreamProgress) => void) => Promise<StreamResult>;
@@ -154,6 +158,8 @@ export async function streamOpenAICompatible(
 
   let text = "";
   let exactTokens = false;
+  let promptTokens: number | undefined;
+  let cachedTokens: number | undefined;
   for await (const chunk of stream) {
     const delta = chunk.choices[0]?.delta as
       | { content?: string | null; reasoning_content?: string | null }
@@ -173,6 +179,11 @@ export async function streamOpenAICompatible(
       meter.setExact(chunk.usage.completion_tokens);
       exactTokens = true;
     }
+    if (chunk.usage?.prompt_tokens != null) {
+      promptTokens = chunk.usage.prompt_tokens;
+      const details = (chunk.usage as { prompt_tokens_details?: { cached_tokens?: number | null } }).prompt_tokens_details;
+      cachedTokens = details?.cached_tokens ?? 0;
+    }
   }
 
   return {
@@ -182,6 +193,7 @@ export async function streamOpenAICompatible(
     tokPerSec: meter.tokPerSec,
     elapsedMs: meter.finalElapsedMs,
     ttftMs: meter.ttftMs,
+    ...(promptTokens !== undefined ? { promptTokens, cachedTokens: cachedTokens ?? 0 } : {}),
   };
 }
 

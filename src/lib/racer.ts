@@ -10,6 +10,7 @@ import { createTwoFilesPatch } from "diff";
 import { runSandbox } from "./sandbox";
 import type { StreamProgress, StreamRequest, TextStreamer } from "./fireworks";
 import { LANE_SPECS, laneMetas, type LaneSpec } from "./lanes";
+import { frontierCostUsd, modelCostUsd } from "./pricing";
 import type {
   EscalationModelInfo,
   LaneId,
@@ -127,6 +128,8 @@ export function makeDiff(filename: string, original: string, patched: string): s
 export interface RaceDeps {
   fastStreamer: TextStreamer;
   fastModel: string;
+  /** Optional model per lane (heterogeneous lanes). Lanes without an entry use fastModel. */
+  laneModels?: Partial<Record<LaneId, string>>;
   escalation: { info: EscalationModelInfo; streamer: TextStreamer } | null;
   /** Override generation limits (used by tests). */
   laneTimeoutMs?: number;
@@ -149,13 +152,18 @@ const TOKEN_FLUSH_MS = 40;
 
 interface LaneOutcome {
   spec: LaneSpec;
+  model: string;
   passed: boolean;
   tokens: number;
+  promptTokens: number;
+  cachedTokens: number;
   generationMs: number;
   totalMs: number;
   hypothesis: string | null;
   diff: string | null;
   failure: string;
+  /** Aborted early because another lane went green first. */
+  cancelled?: boolean;
 }
 
 /** Coalesces high-frequency token chunks into ~25 events/sec per stream. */
@@ -203,6 +211,14 @@ export async function runRace(
 ): Promise<void> {
   const filename = req.filename?.trim() || "solution.ts";
   const raceId = crypto.randomUUID();
+  const stopOnFirstGreen = Boolean(req.stopOnFirstGreen);
+  const laneModels: Record<LaneId, string> = {
+    surgical: deps.laneModels?.surgical ?? deps.fastModel,
+    structural: deps.laneModels?.structural ?? deps.fastModel,
+    defensive: deps.laneModels?.defensive ?? deps.fastModel,
+    rewrite: deps.laneModels?.rewrite ?? deps.fastModel,
+    contrarian: deps.laneModels?.contrarian ?? deps.fastModel,
+  };
 
   const baseline = await runSandbox({ code: req.code, testCode: req.testCode });
   if (baseline.passed) {
@@ -225,14 +241,18 @@ export async function runRace(
       testsTotal: baseline.testsTotal,
       failureSummary: baseline.failureSummary,
     },
-    lanes: laneMetas(deps.fastModel),
+    lanes: laneMetas(laneModels),
   });
 
   const t0 = performance.now();
   let winner: LaneId | "escalation" | null = null;
   let ttgpMs: number | null = null;
+  // Aborted when stop-on-first-green fires, so lanes still streaming stop generating tokens.
+  const stopCtrl = new AbortController();
+  const stoppedLanes: LaneId[] = [];
 
   const runLane = async (spec: LaneSpec): Promise<LaneOutcome> => {
+    const model = laneModels[spec.id];
     const { system, user } = lanePrompt(spec, req, baseline);
     const batch = tokenBatcher((chunk, reasoning, p) =>
       emit({
@@ -247,10 +267,14 @@ export async function runRace(
     );
     const laneSignal = AbortSignal.any([
       ...(signal ? [signal] : []),
+      stopCtrl.signal,
       AbortSignal.timeout(deps.laneTimeoutMs ?? DEFAULT_LANE_TIMEOUT_MS),
     ]);
 
     let tokens = 0;
+    let liveTokens = 0;
+    let promptTokens = 0;
+    let cachedTokens = 0;
     let generationMs = 0;
     let tokPerSec = 0;
     const fail = (error: string, extra: Partial<LaneOutcome> = {}): LaneOutcome => {
@@ -267,15 +291,31 @@ export async function runRace(
         stderr: error,
         isWinner: false,
         error,
+        promptTokens,
+        cachedTokens,
+        completionTokens: tokens,
       });
-      return { spec, passed: false, tokens, generationMs, totalMs, hypothesis: null, diff: null, failure: error, ...extra };
+      return {
+        spec,
+        model,
+        passed: false,
+        tokens,
+        promptTokens,
+        cachedTokens,
+        generationMs,
+        totalMs,
+        hypothesis: null,
+        diff: null,
+        failure: error,
+        ...extra,
+      };
     };
 
     let text: string;
     try {
       const result = await deps.fastStreamer(
         {
-          model: deps.fastModel,
+          model,
           system,
           user,
           temperature: spec.temperature,
@@ -283,15 +323,55 @@ export async function runRace(
           reasoningEffort: laneReasoningEffort(),
           signal: laneSignal,
         },
-        (p) => batch.push(p),
+        (p) => {
+          liveTokens = p.totalTokens;
+          batch.push(p);
+        },
       );
       batch.drain();
       text = result.text;
       tokens = result.totalTokens;
+      promptTokens = result.promptTokens ?? 0;
+      cachedTokens = result.cachedTokens ?? 0;
       generationMs = result.elapsedMs;
       tokPerSec = result.tokPerSec;
     } catch (err) {
       batch.drain();
+      // Stopped early because a sibling lane already went green: not a failure.
+      if (stopCtrl.signal.aborted && !signal?.aborted) {
+        tokens = liveTokens;
+        generationMs = Math.round(performance.now() - t0);
+        stoppedLanes.push(spec.id);
+        const totalMs = Math.round(performance.now() - t0);
+        emit({
+          type: "lane:result",
+          laneId: spec.id,
+          passed: false,
+          testDurationMs: 0,
+          totalMs,
+          testsPassed: 0,
+          testsTotal: 0,
+          stdout: "",
+          stderr: "",
+          isWinner: false,
+          cancelled: true,
+          completionTokens: tokens,
+        });
+        return {
+          spec,
+          model,
+          passed: false,
+          tokens,
+          promptTokens: 0,
+          cachedTokens: 0,
+          generationMs,
+          totalMs,
+          hypothesis: null,
+          diff: null,
+          failure: "Stopped early: another lane produced a passing patch first.",
+          cancelled: true,
+        };
+      }
       generationMs = Math.round(performance.now() - t0);
       return fail(`Generation failed: ${errorMessage(err)}`);
     }
@@ -323,6 +403,8 @@ export async function runRace(
       winner = spec.id;
       ttgpMs = totalMs;
       isWinner = true;
+      // Stop-on-first-green: abort the lanes that are still generating.
+      if (stopOnFirstGreen) stopCtrl.abort();
     }
     emit({
       type: "lane:result",
@@ -335,11 +417,17 @@ export async function runRace(
       stdout: verdict.stdout,
       stderr: verdict.stderr,
       isWinner,
+      promptTokens,
+      cachedTokens,
+      completionTokens: tokens,
     });
     return {
       spec,
+      model,
       passed: verdict.passed,
       tokens,
+      promptTokens,
+      cachedTokens,
       generationMs,
       totalMs,
       hypothesis: patch.hypothesis,
@@ -352,11 +440,34 @@ export async function runRace(
   const parallelWallMs = Math.max(...outcomes.map((o) => o.totalMs), 1);
   const sequentialEstimateMs = outcomes.reduce((sum, o) => sum + o.totalMs, 0);
   const laneTokens = outcomes.reduce((sum, o) => sum + o.tokens, 0);
+  const lanePromptTokens = outcomes.reduce((sum, o) => sum + o.promptTokens, 0);
   const longestGenerationMs = Math.max(...outcomes.map((o) => o.generationMs), 1);
   let totalTokens = laneTokens;
+  let totalPromptTokens = lanePromptTokens;
+  let totalCachedTokens = outcomes.reduce((sum, o) => sum + o.cachedTokens, 0);
+
+  // Estimate of tokens the stopped lanes would have generated: average of the lanes that finished.
+  const finishedTokenCounts = outcomes.filter((o) => !o.cancelled && o.tokens > 0).map((o) => o.tokens);
+  const estimatedTokensSaved =
+    stoppedLanes.length > 0 && finishedTokenCounts.length > 0
+      ? Math.round((finishedTokenCounts.reduce((a, b) => a + b, 0) / finishedTokenCounts.length) * stoppedLanes.length)
+      : 0;
+
+  // Estimated cost at Fireworks list prices (fast lanes). Escalation tokens are added below when priced.
+  let estimatedCostUsd: number | null = null;
+  {
+    const costs = outcomes
+      .filter((o) => !o.cancelled)
+      .map((o) => modelCostUsd(o.model, { promptTokens: o.promptTokens, cachedTokens: o.cachedTokens, completionTokens: o.tokens }));
+    const known = costs.filter((c): c is number => c !== null);
+    if (known.length > 0) estimatedCostUsd = known.reduce((a, b) => a + b, 0);
+  }
 
   // ── Tier 2 escalation ──
   const forced = Boolean(req.forceEscalationDemo);
+  let escalationTokens = 0;
+  let escalationPromptTokens = 0;
+  let escalationCachedTokens = 0;
   if ((winner === null || forced) && !signal?.aborted) {
     if (!deps.escalation) {
       emit({ type: "race:error", kind: "setup", message: "All fast lanes failed and no escalation model is configured." });
@@ -379,7 +490,7 @@ export async function runRace(
         name: o.spec.name,
         hypothesis: o.hypothesis,
         diff: o.diff,
-        failure: o.passed ? "PASSED" : o.failure,
+        failure: o.passed ? "PASSED" : o.cancelled ? "Stopped early (another lane passed first)." : o.failure,
       }));
       const { system, user } = escalationPrompt(req, baseline, attempts);
       const batch = tokenBatcher((chunk, reasoning, p) =>
@@ -420,6 +531,17 @@ export async function runRace(
         );
         batch.drain();
         totalTokens += result.totalTokens;
+        escalationTokens = result.totalTokens;
+        escalationPromptTokens = result.promptTokens ?? 0;
+        escalationCachedTokens = result.cachedTokens ?? 0;
+        totalPromptTokens += escalationPromptTokens;
+        totalCachedTokens += escalationCachedTokens;
+        const escCost = modelCostUsd(deps.escalation.info.model, {
+          promptTokens: escalationPromptTokens,
+          cachedTokens: escalationCachedTokens,
+          completionTokens: escalationTokens,
+        });
+        if (escCost !== null) estimatedCostUsd = (estimatedCostUsd ?? 0) + escCost;
         const patch = extractPatch(result.text);
         if (!patch) {
           escFail("Escalation output contained no fenced code block with a patched file.");
@@ -451,6 +573,12 @@ export async function runRace(
     }
   }
 
+  const frontierEstimateUsd = frontierCostUsd({
+    promptTokens: totalPromptTokens,
+    cachedTokens: totalCachedTokens,
+    completionTokens: totalTokens,
+  });
+
   emit({
     type: "race:complete",
     winnerLaneId: winner,
@@ -461,5 +589,10 @@ export async function runRace(
     // No generated tokens means nothing actually raced: report no speedup rather than a fake one.
     speedupFactor: laneTokens > 0 ? Math.round((sequentialEstimateMs / parallelWallMs) * 10) / 10 : 0,
     totalTokens,
+    totalPromptTokens,
+    stoppedLanes,
+    estimatedTokensSaved,
+    estimatedCostUsd,
+    frontierEstimateUsd,
   });
 }

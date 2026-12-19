@@ -12,12 +12,15 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { resolveEscalation } from "../src/lib/escalation";
 import { getFireworksConfig, streamFireworks, type TextStreamer } from "../src/lib/fireworks";
+import { laneModelsFromEnv } from "../src/lib/lanes";
+import { fmtUsd } from "../src/lib/pricing";
 import { runRace, type RaceDeps } from "../src/lib/racer";
 import { SCENARIOS, getScenario } from "../src/lib/scenarios";
 import type { RaceEvent } from "../src/lib/types";
 
 const live = process.argv.includes("--live");
 const forceEscalation = process.argv.includes("--force-escalation");
+const stopOnFirstGreen = process.argv.includes("--stop-on-green");
 const scenarioArg = process.argv.slice(2).find((a) => !a.startsWith("--"));
 
 function summarize(events: RaceEvent[]) {
@@ -30,14 +33,16 @@ function printRace(events: RaceEvent[]) {
   for (const e of events) {
     switch (e.type) {
       case "race:start":
-        console.log(`  race:start   baseline ${e.baselineFailure.testsPassed}/${e.baselineFailure.testsTotal} in ${e.baselineFailure.durationMs}ms, ${e.lanes.length} lanes on ${e.lanes[0]?.model}`);
+        console.log(
+          `  race:start   baseline ${e.baselineFailure.testsPassed}/${e.baselineFailure.testsTotal} in ${e.baselineFailure.durationMs}ms, ${e.lanes.length} lanes: ${e.lanes.map((l) => `${l.id}→${l.model.split("/").pop()}`).join(", ")}`,
+        );
         break;
       case "lane:testing":
         console.log(`  lane:testing ${e.laneId.padEnd(10)} gen ${e.generationMs}ms @ ${e.tokPerSec} tok/s — ${e.hypothesis ?? "(no hypothesis)"}`);
         break;
       case "lane:result":
         console.log(
-          `  lane:result  ${e.laneId.padEnd(10)} ${e.passed ? "PASS" : "FAIL"} ${e.testsPassed}/${e.testsTotal} test ${e.testDurationMs}ms total ${e.totalMs}ms${e.isWinner ? "  🏆 WINNER" : ""}${e.error ? `  (${e.error})` : ""}`,
+          `  lane:result  ${e.laneId.padEnd(10)} ${e.cancelled ? "STOPPED" : e.passed ? "PASS" : "FAIL"} ${e.testsPassed}/${e.testsTotal} test ${e.testDurationMs}ms total ${e.totalMs}ms${e.isWinner ? "  🏆 WINNER" : ""}${e.error ? `  (${e.error})` : ""}`,
         );
         break;
       case "escalation:start":
@@ -47,7 +52,9 @@ function printRace(events: RaceEvent[]) {
         console.log(`  escalation:result ${e.passed ? "PASS" : "FAIL"} ${e.testsPassed}/${e.testsTotal} in ${e.totalMs}ms${e.error ? ` (${e.error})` : ""}`);
         break;
       case "race:complete":
-        console.log(`  race:complete winner=${e.winnerLaneId} ttgp=${e.ttgpMs}ms agg=${e.aggregateTokPerSec} tok/s seq=${e.sequentialEstimateMs}ms par=${e.parallelWallMs}ms speedup=${e.speedupFactor}×`);
+        console.log(
+          `  race:complete winner=${e.winnerLaneId} ttgp=${e.ttgpMs}ms agg=${e.aggregateTokPerSec} tok/s seq=${e.sequentialEstimateMs}ms par=${e.parallelWallMs}ms speedup=${e.speedupFactor}× cost≈${fmtUsd(e.estimatedCostUsd)} frontier≈${fmtUsd(e.frontierEstimateUsd)} stopped=${e.stoppedLanes?.length ?? 0} saved≈${e.estimatedTokensSaved ?? 0} tok`,
+        );
         break;
       case "race:error":
         console.log(`  race:error [${e.kind}] ${e.message}`);
@@ -56,11 +63,11 @@ function printRace(events: RaceEvent[]) {
   }
 }
 
-async function collect(scenarioId: string, deps: RaceDeps, force = false) {
+async function collect(scenarioId: string, deps: RaceDeps, force = false, stop = false) {
   const s = getScenario(scenarioId)!;
   const events: RaceEvent[] = [];
   await runRace(
-    { scenarioId, code: s.code, testCode: s.testCode, filename: s.filename, forceEscalationDemo: force },
+    { scenarioId, code: s.code, testCode: s.testCode, filename: s.filename, forceEscalationDemo: force, stopOnFirstGreen: stop },
     (e) => events.push(e),
     deps,
   );
@@ -174,6 +181,34 @@ async function stubMode() {
   expect(forced.some((e) => e.type === "escalation:result" && !e.passed), "failing escalation patch honestly FAILS");
   expect(forcedEnd?.type === "race:complete" && forcedEnd.winnerLaneId === "surgical", "real lane winner is kept");
 
+  console.log("\n━━ E. Stop on first green + per-lane models ━━");
+  const stopped = await collect(
+    id,
+    {
+      fastModel: "stub/scripted",
+      laneModels: { surgical: "stub/model-a", structural: "stub/model-b" },
+      fastStreamer: scriptedStreamer((system) =>
+        lane(system) === "Surgical"
+          ? { kind: "text", text: fence(fix, "fast correct fix") }
+          : { kind: "text", text: fence(buggy, "slow lane") + "\n".repeat(400), delayMs: 15 },
+      ),
+      escalation: null,
+    },
+    false,
+    true,
+  );
+  printRace(stopped);
+  const stopEnd = stopped.at(-1);
+  const startEv = stopped[0];
+  expect(
+    startEv.type === "race:start" && startEv.lanes.find((l) => l.id === "surgical")?.model === "stub/model-a" &&
+      startEv.lanes.find((l) => l.id === "rewrite")?.model === "stub/scripted",
+    "per-lane models reach race:start (override + fallback)",
+  );
+  expect(stopped.filter((e) => e.type === "lane:result" && e.cancelled).length === 4, "4 slower lanes stopped after the first green");
+  expect(stopEnd?.type === "race:complete" && stopEnd.winnerLaneId === "surgical" && (stopEnd.stoppedLanes?.length ?? 0) === 4, "race:complete lists stopped lanes");
+  expect(stopEnd?.type === "race:complete" && !stopped.some((e) => e.type === "escalation:start"), "stopped lanes do not trigger escalation");
+
   console.log("\n━━ D. Already-passing baseline is rejected ━━");
   const events: RaceEvent[] = [];
   await runRace({ code: fix, testCode: scenario.testCode }, (e) => events.push(e), {
@@ -200,7 +235,12 @@ async function liveMode() {
   for (const id of ids) {
     if (!getScenario(id)) throw new Error(`Unknown scenario ${id}`);
     console.log(`\n━━ LIVE ${id} — ${fw.fastModel}${forceEscalation ? " (forced escalation)" : ""} ━━`);
-    const events = await collect(id, { fastStreamer: streamFireworks, fastModel: fw.fastModel, escalation: resolveEscalation() }, forceEscalation);
+    const events = await collect(
+      id,
+      { fastStreamer: streamFireworks, fastModel: fw.fastModel, laneModels: laneModelsFromEnv(process.env), escalation: resolveEscalation() },
+      forceEscalation,
+      stopOnFirstGreen,
+    );
     printRace(events);
   }
 }

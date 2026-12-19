@@ -1,6 +1,8 @@
 import { resolveEscalation } from "@/lib/escalation";
 import { getFireworksConfig, streamFireworks } from "@/lib/fireworks";
+import { laneModelsFromEnv } from "@/lib/lanes";
 import { runRace } from "@/lib/racer";
+import { RACE_LIMIT, checkRateLimit, clientIp, rateLimitDisabled, rateLimitHeaders } from "@/lib/rateLimit";
 import type { RaceEvent, RaceRequest } from "@/lib/types";
 import { readSourcePair } from "@/lib/validate";
 
@@ -14,6 +16,15 @@ function jsonError(message: string, kind: "setup" | "input", status: number) {
 
 /** POST /api/race → text/event-stream of RaceEvent JSON objects (`data: {...}\n\n`). */
 export async function POST(request: Request) {
+  if (!rateLimitDisabled()) {
+    const limit = checkRateLimit(`race:${clientIp(request.headers)}`, RACE_LIMIT);
+    if (!limit.ok) {
+      return Response.json(
+        { type: "race:error", kind: "runtime", message: `Too many races from this address. Try again in ${limit.retryAfterSec}s.` } satisfies RaceEvent,
+        { status: 429, headers: rateLimitHeaders(limit) },
+      );
+    }
+  }
   let body: unknown;
   try {
     body = await request.json();
@@ -28,6 +39,7 @@ export async function POST(request: Request) {
     scenarioId: typeof raw.scenarioId === "string" ? raw.scenarioId : undefined,
     filename: typeof raw.filename === "string" ? raw.filename.slice(0, 120) : undefined,
     forceEscalationDemo: raw.forceEscalationDemo === true,
+    stopOnFirstGreen: raw.stopOnFirstGreen === true,
   };
 
   const fw = getFireworksConfig();
@@ -56,7 +68,12 @@ export async function POST(request: Request) {
         await runRace(
           raceRequest,
           emit,
-          { fastStreamer: streamFireworks, fastModel: fw.fastModel, escalation: resolveEscalation() },
+          {
+            fastStreamer: streamFireworks,
+            fastModel: fw.fastModel,
+            laneModels: laneModelsFromEnv(process.env),
+            escalation: resolveEscalation(),
+          },
           abort.signal,
         );
       } catch (err) {

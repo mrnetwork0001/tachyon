@@ -145,7 +145,15 @@ function applyEvent(state: RaceUIState, event: RaceEvent): RaceUIState {
       }));
     case "lane:result": {
       const next = updateLane(state, event.laneId, () => ({
-        status: event.error ? "error" : event.isWinner ? "winner" : event.passed ? "passed" : "failed",
+        status: event.cancelled
+          ? "cancelled"
+          : event.error
+            ? "error"
+            : event.isWinner
+              ? "winner"
+              : event.passed
+                ? "passed"
+                : "failed",
         isWinner: event.isWinner,
         testDurationMs: event.testDurationMs,
         totalMs: event.totalMs,

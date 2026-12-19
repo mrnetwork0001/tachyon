@@ -75,6 +75,7 @@ export type LaneStatus =
   | "winner"
   | "passed"
   | "failed"
+  | "cancelled"
   | "error";
 
 export interface LaneState extends LaneMeta {
@@ -119,6 +120,11 @@ export interface RaceRequest {
    * live. Lane results are never altered: every badge still reflects a real sandbox run.
    */
   forceEscalationDemo?: boolean;
+  /**
+   * Cancel the remaining lanes as soon as one lane's patch passes the real tests.
+   * Lanes already in the sandbox finish; lanes still streaming are aborted.
+   */
+  stopOnFirstGreen?: boolean;
 }
 
 export interface BaselineFailure {
@@ -169,6 +175,13 @@ export interface LaneResultEvent {
   stdout: string;
   stderr: string;
   isWinner: boolean;
+  /** True when the lane was aborted because another lane went green first (stop-on-first-green). */
+  cancelled?: boolean;
+  /** Provider-reported prompt tokens for this lane (used for the cost estimate). */
+  promptTokens?: number;
+  cachedTokens?: number;
+  /** Provider-reported completion tokens. */
+  completionTokens?: number;
   /** Set when the lane failed before reaching the sandbox (API error, no code block, ...). */
   error?: string;
 }
@@ -215,6 +228,16 @@ export interface RaceCompleteEvent {
   parallelWallMs: number;
   speedupFactor: number;
   totalTokens: number;
+  /** Prompt (input) tokens across the fast lanes. */
+  totalPromptTokens?: number;
+  /** Lanes aborted early by stop-on-first-green. */
+  stoppedLanes?: LaneId[];
+  /** Estimate: average tokens of the lanes that finished generating × the number stopped early. */
+  estimatedTokensSaved?: number;
+  /** Estimated USD cost of the fast lanes at Fireworks list prices (see lib/pricing). */
+  estimatedCostUsd?: number | null;
+  /** Estimate of what one frontier-model run with the same token counts would cost. */
+  frontierEstimateUsd?: number | null;
 }
 
 export interface RaceErrorEvent {
@@ -255,6 +278,8 @@ export interface AppConfigStatus {
   fireworksConfigured: boolean;
   fastModel: string;
   escalation: EscalationModelInfo | null;
+  /** Model each lane will use (heterogeneous lanes: one strategy per model). */
+  laneModels?: Partial<Record<LaneId, string>>;
 }
 
 export interface ScenariosResponse {
@@ -267,6 +292,19 @@ export interface ScenariosResponse {
 export interface VerifyRequest {
   code: string;
   testCode: string;
+  /** Run the suite this many times in fresh sandboxes (1–3). Used for the flake check. */
+  runs?: number;
 }
 
-export type VerifyResponse = SandboxResult;
+export interface StabilityInfo {
+  /** Number of runs requested (clamped to 1–3). */
+  runs: number;
+  /** How many of those runs passed. */
+  passed: number;
+  results: { passed: boolean; durationMs: number; testsPassed: number; testsTotal: number }[];
+}
+
+export type VerifyResponse = SandboxResult & {
+  /** Present when the request asked for more than one run (flake check). */
+  stability?: StabilityInfo;
+};
