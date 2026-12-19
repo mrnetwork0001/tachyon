@@ -177,6 +177,32 @@ src/components/landing/*       landing-page race schematic
 - The temp directory is removed in `finally`. Inputs are capped at 100k characters.
 - This is process isolation, not a VM. Run Tachyon locally or on a host you trust with LLM-generated code.
 
+## Limits a judge should know
+
+- **Real execution, not a sandbox VM.** Each patch runs in its own process group, temp directory and minimal environment with an 8-second kill, but it is process isolation on the host, not a container or VM. Run Tachyon locally or on a host you trust with LLM-generated code.
+- **TypeScript and `node:test` only.** The sandbox runs a `node:test` suite written in TypeScript (through tsx). Other languages and test frameworks are not supported.
+- **Model output varies.** Results change from run to run. A lane can fail by producing no code block, by timing out, or by a provider error (for example a low account balance). Those failures are reported as that lane's real result, never hidden.
+- **Estimates are estimates.** Speedup, USD cost, the frontier comparison and "tokens saved" by stop-on-first-green are computed estimates, labelled "(est.)". They are not invoices.
+- **Tier 2 without a closed key** is a stronger Fireworks open-weight model (Kimi K3.1 Pro), clearly labelled as a fallback, not a closed frontier model.
+- **Live tok/s during a stream** counts streamed chunks until the provider's exact usage count arrives at the end of the stream; final token totals are the provider's numbers.
+- **Rate limits are best-effort.** Counters live in memory per server instance. On a serverless host (Vercel) each warm instance has its own counters, so the limits are not a global quota.
+- **Race history** lives in the browser's localStorage; it is not synced or stored on a server.
+- **Replay links** carry the whole race inside the URL fragment (compressed). Nothing is uploaded. Very long races make long links; the replay needs a browser with `CompressionStream`.
+- **The landing page race log** is an illustrative animation of a sample race. The measured figures on the landing page are real results from the dated run shown; they are not live.
+- **Deployment.** The app needs a Node runtime that can spawn child processes (a VPS, Docker, or Vercel's Node functions with the included file tracing). It is not a static export.
+
+## Third-party work and credits
+
+Everything in `src/` and `scripts/` was written during the build period (first commit 2026-12-18). Third-party building blocks:
+
+- **Next.js 15**, **React 19**, **Tailwind CSS v4** — application framework and styling.
+- **Fireworks AI inference API** — all lane and fallback-escalation model calls, through the `openai` SDK pointed at the Fireworks endpoint.
+- **Anthropic SDK** — optional Tier 2 Claude escalation when `ANTHROPIC_API_KEY` is set.
+- **`diff`** — unified and side-by-side patch rendering.
+- **Geist, JetBrains Mono and Instrument Serif** — fonts via `next/font`.
+- **Node.js `node:test` and `tsx`** — the real test runner inside the sandbox.
+- The icon set (`src/components/icons.tsx`), the Tachyon mark, the scenarios and the reference fixes are original to this project. `lucide-react` was used early on and removed.
+
 ## AI assistance disclosure
 
 Tachyon was built for the Fireworks Ultra-fast Buildathon. In line with the submission rules:
