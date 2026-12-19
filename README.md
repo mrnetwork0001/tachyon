@@ -53,7 +53,7 @@ Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the k
 | Estimated cost, token-bucket race | **$0.05** vs **$0.60** for the same tokens on one frontier run (estimate, list prices) |
 | Forced Tier 2 escalation on the Kimi K3.1 Pro fallback | **6/6 tests passed in 13.7 s** |
 | Live browser race with **Stop on first green**, 2026-12-19 (after top-up) | Winner **L1 Surgical 6/6 in 1.34 s**; **3 lanes stopped** (Structural, Defensive, Rewrite), Contrarian finished 6/6 at 1.46 s; ≈**3,284 tokens saved** (est.); est. cost **$0.0038** vs **$0.21** frontier (est.) — [report](docs/evidence/race-report-2026-12-19-token-bucket.md) |
-| **External tester** on the hosted app (Dora Nzube, Chrome on a laptop, 2026-12-19) | L1 Surgical won `rate-limiter.ts` **6/6 in 1.22 s**; Review & apply showed the diff cleanly; reported three UI issues, all fixed the same day (see [Traction and tester feedback](#traction-and-tester-feedback)) |
+| **External testers** (7 people, 2026-12-19/20) | Chrome desktop, Safari MacBook, Firefox Windows, Edge Windows, Safari iPhone, Chrome Android. Dora Nzube reported a real win: L1 Surgical, `rate-limiter.ts` **6/6 in 1.22 s**. All quotes and the fixes they led to are in [Traction and tester feedback](#traction-and-tester-feedback) |
 | **Hosted race on Vercel** (https://ontachyon.vercel.app, 2026-12-19, stop-on-first-green) | Winner **L5 Contrarian 6/6 in 1.63 s**; **2 lanes stopped**; aggregate 1,896 tok/s; est. cost **$0.0053** vs **$0.31** frontier (est.) |
 | **Flake check ×3** on that winning patch (browser) | **3/3 fresh sandbox runs green** — 0.17 s · 0.15 s · 0.15 s; dialog closed itself; output panel showed "patched file · re-verified, 6/6 passing" |
 | **Patch duel** L1 Surgical vs L5 Contrarian (browser) | **Both patches passed 6/6 in 0.18 s** in fresh sandboxes |
@@ -118,11 +118,24 @@ Indie track criteria as published on the event page: **Nexus usage (required), o
 
 ## Traction and tester feedback
 
-Tachyon is a solo Indie-track entry. It has no waitlist, no paying users and no revenue. Beyond the builder and the automated test runs above, **one person outside the project** tested the live app on 2026-12-19 (Chrome on a laptop) and agreed to be quoted as **Dora Nzube**:
+Tachyon is a solo Indie-track entry. It has no waitlist, no paying users and no revenue. Beyond the builder and the automated test runs above, **seven people outside the project** tested the app on 2026-12-19 and 2026-12-20 and agreed to be quoted. Their feedback was used directly: the issues they raised were fixed the same day.
 
-> "L1 Surgical won rate-limiter.ts in 1.22s (6/6 tests passing) and Review & apply showed the diff cleanly, though the center code pane felt cramped with both sidebars open, the 'first green patch' timer started counting up while L1 still showed as testing, and long lines in the diff modal wrapped mid-word."
+| Tester | Browser / device | In their words |
+|---|---|---|
+| Dora Nzube | Chrome, laptop | "L1 Surgical won rate-limiter.ts in 1.22s (6/6 tests passing) and Review & apply showed the diff cleanly, though the center code pane felt cramped with both sidebars open, the 'first green patch' timer started counting up while L1 still showed as testing, and long lines in the diff modal wrapped mid-word." |
+| Emeka | Chrome, desktop | "The race worked surprisingly fast and all six tests passed. The interface is slightly overwhelming at first, but the winning patch was easy to review." |
+| Thomas | Safari, MacBook | "The concept is really cool, although a short explanation of what each lane does would help first-time users." |
+| Emmanuel | Firefox, Windows | "I'd love a more prominent summary showing exactly what the winning patch fixed." |
+| Esther | Edge, Windows | "The idea of competing AI-generated fixes is impressive, especially when actual tests determine the winner." |
+| Adetunji | Safari, iPhone | "I'd prefer a simplified layout on mobile, particularly when reviewing code changes." |
+| Vincent | Chrome, Android | "A step-by-step guide for first-time users would make the experience more approachable." |
 
-All three issues were fixed the same day: the bug sidebar now starts collapsed on laptop-width screens (under 1360 px, unless a preference is saved) and both side panels are narrower; the "first green patch" slot shows "—" until a real patch has passed instead of a ticking clock; and diff lines no longer wrap mid-word — the diff scrolls horizontally instead.
+**What changed because of this feedback:**
+
+- **First-time users (Emeka, Thomas, Vincent):** a short guide now opens automatically on a browser's first visit, and from the **Guide** button in the title bar at any time. It shows the four steps and what each lane is for, with its strategy and model.
+- **Prominent winning summary (Emmanuel):** the focused winning patch now leads with a **Winning patch · L1 Surgical · 6/6 tests passed in the sandbox** line and the hypothesis in bold, instead of a small "Hypothesis" label.
+- **Simpler mobile diff (Adetunji):** on phones the diff dialog opens unified only, with a single line-number column and horizontal scrolling instead of wrapped lines.
+- **Earlier round (Dora Nzube):** the bug sidebar now starts collapsed on laptop-width screens (under 1360 px, unless a preference is saved) and both side panels are narrower; the "first green patch" slot shows "—" until a real patch has passed instead of a ticking clock; diff lines no longer wrap mid-word.
 
 ## The problem
 
