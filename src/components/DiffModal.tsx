@@ -165,7 +165,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
             {target.hypothesis && <p className="mt-1 text-xs text-slate-400">{target.hypothesis}</p>}
           </div>
           <div className="flex items-center gap-2">
-            <div className="flex rounded border border-edge p-0.5 text-[11px]">
+            <div className="flex rounded border border-edge p-0.5 text-[11px] max-md:hidden">
               {(["split", "unified"] as const).map((m) => (
                 <button
                   key={m}
@@ -210,7 +210,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
                   <tbody>
                     {section.unified.map((l, j) => (
                       <tr key={j} className={LINE_BG[l.kind]}>
-                        <td className="w-10 px-2 text-right text-slate-600 select-none">{l.old ?? ""}</td>
+                        <td className="hidden w-10 px-2 text-right text-slate-600 select-none md:table-cell">{l.old ?? ""}</td>
                         <td className="w-10 border-r border-edge px-2 text-right text-slate-600 select-none">{l.new ?? ""}</td>
                         <td className={`px-2 whitespace-pre ${LINE_FG[l.kind]}`}>
                           <span className="select-none text-slate-600">{MARK[l.kind]} </span>

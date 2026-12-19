@@ -14,6 +14,7 @@ import { streamRace } from "@/lib/sseClient";
 import type { AppConfigStatus, LaneId, RaceEvent, Scenario, VerifyResponse } from "@/lib/types";
 import { DiffModal, type DiffTarget } from "./DiffModal";
 import { DuelModal, type DuelCandidate } from "./DuelModal";
+import { GuideModal } from "./GuideModal";
 import { CodeEditor, CodeView } from "./ide/CodeView";
 import { DiffView, diffStats } from "./ide/DiffView";
 import { CUSTOM_ID, Explorer } from "./ide/Explorer";
@@ -66,6 +67,7 @@ export function Workbench({ scenarios, config }: Props) {
   const [stopOnFirstGreen, setStopOnFirstGreen] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [duelOpen, setDuelOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const eventsRef = useRef<TimedEvent[]>([]);
   const raceStartRef = useRef(0);
@@ -87,6 +89,17 @@ export function Workbench({ scenarios, config }: Props) {
     // No saved choice yet: start collapsed on narrower laptops so the code pane has room.
     if (saved === "closed" || (saved === null && window.innerWidth < 1360)) setExplorerOpen(false);
     setHistory(loadHistory());
+    // First visit: open the short guide once so a new user knows what the lanes and buttons do.
+    if (!localStorage.getItem("tachyon.guide")) setGuideOpen(true);
+  }, []);
+
+  const closeGuide = useCallback(() => {
+    setGuideOpen(false);
+    try {
+      localStorage.setItem("tachyon.guide", "seen");
+    } catch {
+      /* storage unavailable: the guide simply shows again next time */
+    }
   }, []);
 
   const flashNotice = useCallback((message: string) => {
@@ -553,6 +566,15 @@ export function Workbench({ scenarios, config }: Props) {
 
         <div className="ml-auto flex shrink-0 items-center gap-2 md:gap-3">
           {notice && <span className="font-mono text-[10.5px] text-fast max-md:hidden">{notice}</span>}
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            title="How Tachyon works: the steps and what each lane is for"
+            className="inline-flex h-8 shrink-0 items-center rounded border border-edge px-2.5 font-mono text-[11px] tracking-[0.08em] text-slate-300 uppercase hover:border-edge-strong hover:text-slate-100 md:h-7"
+          >
+            <span className="max-sm:hidden">Guide</span>
+            <span className="sm:hidden">?</span>
+          </button>
           <label
             className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-400 select-none max-md:hidden"
             title="Cancel the lanes that are still writing as soon as one patch passes the real tests."
@@ -681,18 +703,33 @@ export function Workbench({ scenarios, config }: Props) {
             {/* Candidate header: what this patch claims and what to do with it */}
             {candidate && (
               <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-edge px-4 py-2.5">
-                <p className="line-clamp-2 min-w-0 flex-1 basis-80 text-[12.5px] text-slate-400" title={candidate.hypothesis ?? undefined}>
-                  {candidate.error ? (
-                    <span className="text-fail">{candidate.error}</span>
-                  ) : candidate.hypothesis ? (
-                    <>
-                      <span className="mr-2 font-mono text-[10.5px] tracking-wider text-slate-500 uppercase">Hypothesis</span>
-                      {candidate.hypothesis}
-                    </>
-                  ) : (
-                    <span className="text-slate-500">{candidate.streaming ? "Writing the patch. Code appears here as it streams." : "Waiting…"}</span>
-                  )}
-                </p>
+                {candidate.isWinner && candidate.hypothesis ? (
+                  <div className="flex min-w-0 flex-1 basis-80 items-start gap-2.5">
+                    <WinnerFlag className="mt-0.5 size-4 shrink-0 text-pass" />
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10.5px] tracking-wider text-pass uppercase">
+                        Winning patch · {candidate.label}
+                        {candidate.tests ? ` · ${candidate.tests} tests passed in the sandbox` : ""}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-[13.5px] leading-snug font-medium text-slate-100" title={candidate.hypothesis}>
+                        {candidate.hypothesis}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="line-clamp-2 min-w-0 flex-1 basis-80 text-[12.5px] text-slate-400" title={candidate.hypothesis ?? undefined}>
+                    {candidate.error ? (
+                      <span className="text-fail">{candidate.error}</span>
+                    ) : candidate.hypothesis ? (
+                      <>
+                        <span className="mr-2 font-mono text-[10.5px] tracking-wider text-slate-500 uppercase">Hypothesis</span>
+                        {candidate.hypothesis}
+                      </>
+                    ) : (
+                      <span className="text-slate-500">{candidate.streaming ? "Writing the patch. Code appears here as it streams." : "Waiting…"}</span>
+                    )}
+                  </p>
+                )}
                 {candidate.diff && (
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-[11px] text-slate-500">
@@ -856,6 +893,7 @@ export function Workbench({ scenarios, config }: Props) {
       </nav>
 
       {diffTarget && <DiffModal target={diffTarget} onClose={() => setDiffTarget(null)} onApplyAndVerify={applyAndVerify} />}
+      {guideOpen && <GuideModal open={guideOpen} onClose={closeGuide} />}
       {duelOpen && duelCandidates.length >= 2 && (
         <DuelModal candidates={duelCandidates} testCode={current.testCode} filename={current.filename} onClose={() => setDuelOpen(false)} />
       )}
