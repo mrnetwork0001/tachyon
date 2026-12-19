@@ -509,9 +509,23 @@ export function Workbench({ scenarios, config }: Props) {
   }
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-ink text-slate-200">
+    <div
+      data-phase={state.phase}
+      data-won={state.winner ? "true" : "false"}
+      className="relative isolate flex h-dvh flex-col overflow-hidden bg-ink text-slate-200"
+    >
+      {/* Ambient stage behind the workspace: glows, dotted grid, speed lines, a faint chevron. */}
+      <div aria-hidden className="app-stage">
+        <TachyonMark
+          strokeWidth={0.7}
+          className="absolute -right-24 -bottom-32 size-[560px] text-slate-200 opacity-[0.04]"
+        />
+        <TachyonMark strokeWidth={0.5} className="absolute -top-24 -left-20 size-[360px] text-slate-200 opacity-[0.03]" />
+      </div>
+      <div aria-hidden className="app-aura" />
+
       {/* ── Title bar ── */}
-      <header className="flex h-11 shrink-0 items-center gap-4 border-b border-edge bg-panel px-3">
+      <header className="flex h-11 shrink-0 items-center gap-4 border-b border-edge bg-panel/70 px-3 backdrop-blur-md">
         <button
           type="button"
           onClick={toggleExplorer}
@@ -600,7 +614,7 @@ export function Workbench({ scenarios, config }: Props) {
           explorerOpen ? "md:grid-cols-[248px_minmax(0,1fr)_340px]" : "md:grid-cols-[48px_minmax(0,1fr)_340px]"
         }`}
       >
-        <div className={`scroll-thin min-h-0 overflow-y-auto border-edge bg-panel md:border-r ${mobileTab === "bugs" ? "" : "max-md:hidden"}`}>
+        <div className={`scroll-thin min-h-0 overflow-y-auto border-edge bg-panel/55 backdrop-blur-sm md:border-r ${mobileTab === "bugs" ? "" : "max-md:hidden"}`}>
           <Explorer
             collapsed={!explorerOpen && !isMobile}
             scenarios={scenarios}
@@ -619,7 +633,7 @@ export function Workbench({ scenarios, config }: Props) {
           }`}
         >
           <section aria-label="Editor" className={`flex min-h-0 min-w-0 flex-col max-md:flex-1 ${mobileTab === "code" ? "" : "max-md:hidden"}`}>
-            <div className="scroll-thin flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-edge bg-panel">
+            <div className="scroll-thin flex h-9 shrink-0 items-stretch overflow-x-auto border-b border-edge bg-panel/60">
               <button type="button" className={tab(focus.kind === "source")} onClick={() => setFocus({ kind: "source" })}>
                 {isCustom ? "custom.ts" : current.filename}
                 {current.modified && <span className="text-[10px] text-pass">M</span>}
@@ -714,7 +728,7 @@ export function Workbench({ scenarios, config }: Props) {
               </div>
             )}
 
-            <div className="min-h-0 min-w-0 flex-1 bg-ink pt-2">
+            <div className="min-h-0 min-w-0 flex-1 bg-ink/25 pt-2">
               {candidate ? (
                 candidate.diff ? (
                   <DiffView diff={candidate.diff} />
@@ -741,7 +755,7 @@ export function Workbench({ scenarios, config }: Props) {
           </section>
 
           {/* Output panel */}
-          <section aria-label="Sandbox output" className={`flex min-h-0 min-w-0 flex-col max-md:flex-1 ${mobileTab === "output" ? "" : "max-md:hidden"} border-t border-edge bg-panel`}>
+          <section aria-label="Sandbox output" className={`flex min-h-0 min-w-0 flex-col max-md:flex-1 ${mobileTab === "output" ? "" : "max-md:hidden"} border-t border-edge bg-panel/65 backdrop-blur-sm`}>
             <div className="flex h-8 shrink-0 items-center gap-3 border-b border-edge px-4">
               <span className="text-[10.5px] font-semibold tracking-[0.14em] text-slate-500 uppercase">Sandbox output</span>
               <span className="font-mono text-[11px] text-slate-500">{outputTitle}</span>
@@ -758,7 +772,7 @@ export function Workbench({ scenarios, config }: Props) {
           </section>
         </div>
 
-        <div className={`min-h-0 border-edge bg-panel md:border-l ${mobileTab === "race" ? "" : "max-md:hidden"}`}>
+        <div className={`min-h-0 border-edge bg-panel/55 backdrop-blur-md md:border-l ${mobileTab === "race" ? "" : "max-md:hidden"}`}>
           <RacePanel
             state={state}
             metas={metas}
@@ -781,7 +795,7 @@ export function Workbench({ scenarios, config }: Props) {
       </div>
 
       {/* ── Status bar ── */}
-      <footer className="flex h-6 shrink-0 items-center gap-4 max-md:hidden border-t border-edge bg-panel px-3 font-mono text-[10.5px] text-slate-500">
+      <footer className="flex h-6 shrink-0 items-center gap-4 max-md:hidden border-t border-edge bg-panel/80 px-3 font-mono text-[10.5px] text-slate-500 backdrop-blur-md">
         <span className="inline-flex items-center gap-1.5 text-slate-300">
           <span className={`size-1.5 rounded-full ${status.dot}`} />
           {status.label}
@@ -802,7 +816,7 @@ export function Workbench({ scenarios, config }: Props) {
       {/* ── Phone tab bar ── */}
       <nav
         aria-label="Workspace"
-        className="grid shrink-0 grid-cols-4 border-t border-edge bg-panel pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="grid shrink-0 grid-cols-4 border-t border-edge bg-panel/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
       >
         {(
           [

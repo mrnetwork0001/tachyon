@@ -161,8 +161,9 @@ export default function Landing() {
         <section
           className="border-b border-edge"
           style={{
-            backgroundImage: "radial-gradient(rgba(148,163,184,0.09) 1px, transparent 1px)",
-            backgroundSize: "28px 28px",
+            backgroundImage:
+              "radial-gradient(70% 60% at 50% 118%, rgba(196,138,82,0.09), transparent 64%), radial-gradient(rgba(148,163,184,0.09) 1px, transparent 1px)",
+            backgroundSize: "auto, 28px 28px",
           }}
         >
           <div className={`${WRAP} grid items-center gap-12 pt-16 pb-14 lg:grid-cols-[1.15fr_1fr] lg:pt-20`}>

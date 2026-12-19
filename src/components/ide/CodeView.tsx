@@ -18,7 +18,7 @@ export function CodeView({ text, follow = false, cursor = false, dim = false }: 
       <div className={`grid min-w-max grid-cols-[auto_1fr] font-mono ${LINE}`}>
         {lines.map((line, i) => (
           <div key={i} className="contents">
-            <span className="sticky left-0 bg-ink pr-4 pl-4 text-right text-slate-600 select-none">{i + 1}</span>
+            <span className="sticky left-0 bg-[#0b0c10] pr-4 pl-4 text-right text-slate-600 select-none">{i + 1}</span>
             <span className={`pr-6 whitespace-pre ${dim ? "text-slate-500 italic" : "text-slate-300"}`}>
               {line}
               {cursor && i === lines.length - 1 && <span className="animate-blink text-fast">▋</span>}

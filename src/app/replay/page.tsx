@@ -211,9 +211,10 @@ export default function ReplayPage() {
   const finished = events !== null && index >= events.length;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-ink text-slate-200">
+    <div className="relative isolate flex h-dvh flex-col overflow-hidden bg-ink text-slate-200">
+      <div aria-hidden className="app-stage" />
       {/* ── Top bar ── */}
-      <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto border-b border-edge bg-panel px-3 sm:gap-3">
+      <header className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto border-b border-edge bg-panel/70 px-3 backdrop-blur-md sm:gap-3">
         <Logo />
         <span className="hidden items-center gap-1.5 font-mono text-[11px] whitespace-nowrap text-slate-500 sm:inline-flex">
           <span className="text-slate-700">/</span>
@@ -281,7 +282,7 @@ export default function ReplayPage() {
 
       {/* ── Body: on phones the race panel stacks above the patch; on desktop it is the right sidebar ── */}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row-reverse">
-        <div className="min-h-0 shrink-0 border-edge bg-panel max-md:max-h-[45dvh] max-md:overflow-auto max-md:border-b md:w-[340px] md:border-l">
+        <div className="min-h-0 shrink-0 border-edge bg-panel/60 backdrop-blur-md max-md:max-h-[45dvh] max-md:overflow-auto max-md:border-b md:w-[340px] md:border-l">
           <RacePanel
             state={state}
             metas={metas}
@@ -293,13 +294,13 @@ export default function ReplayPage() {
           />
         </div>
 
-        <main aria-label="Replay patch" className="flex min-h-0 min-w-0 flex-1 flex-col bg-ink">
+        <main aria-label="Replay patch" className="flex min-h-0 min-w-0 flex-1 flex-col bg-ink/25">
           {events === null ? (
             <div className="flex flex-1 items-center justify-center font-mono text-[12px] text-slate-500">Loading replay…</div>
           ) : candidate ? (
             candidate.diff ? (
               <>
-                <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-edge bg-panel px-4 py-2.5">
+                <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-edge bg-panel/60 px-4 py-2.5">
                   <span className={`font-mono text-[11.5px] font-medium ${candidate.tone === "closed" ? "text-closed" : "text-fast"}`}>
                     {candidate.label}
                     {candidate.isWinner && <span className="ml-2 text-pass">winner</span>}
@@ -321,7 +322,7 @@ export default function ReplayPage() {
               </>
             ) : candidate.code || candidate.stream || candidate.streaming ? (
               <>
-                <div className="flex shrink-0 items-center gap-3 border-b border-edge bg-panel px-4 py-2.5">
+                <div className="flex shrink-0 items-center gap-3 border-b border-edge bg-panel/60 px-4 py-2.5">
                   <span className={`font-mono text-[11.5px] font-medium ${candidate.tone === "closed" ? "text-closed" : "text-fast"}`}>
                     {candidate.label}
                   </span>

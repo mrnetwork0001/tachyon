@@ -202,3 +202,67 @@ html.js-reveal .t-card.in:hover { transform: translate3d(0, -3px, 0); transition
 @media (prefers-reduced-motion: reduce) {
   .foot-col a { transition: none; }
 }
+
+/* ── App stage: a quiet studio backdrop behind the workspace ──
+   Monochrome charcoal with one warm floor glow (desk-lamp light from below), a cool hairline
+   of white from the top, a neutral dotted grid, slow speed lines and two faint chevrons.
+   Colour is kept for what it means: cyan = fast lane, emerald = verified pass, amber = closed
+   escalation. The aura near the race panel only tints faintly with the race phase. */
+.app-stage {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 72% at 50% 100%, rgba(196, 138, 82, 0.30), transparent 66%),
+    radial-gradient(55% 45% at 50% -10%, rgba(255, 255, 255, 0.075), transparent 62%),
+    #08090c;
+}
+.app-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+  background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(95% 85% at 45% 40%, black 0%, transparent 100%);
+  mask-image: radial-gradient(95% 85% at 45% 40%, black 0%, transparent 100%);
+  opacity: 0.6;
+}
+.app-stage::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 34%;
+  height: 190px;
+  background: repeating-linear-gradient(to bottom, transparent 0 15px, rgba(255, 255, 255, 0.045) 15px 16px);
+  transform: rotate(-7deg);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 22%, black 58%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 22%, black 58%, transparent);
+  opacity: 0.8;
+}
+.app-aura {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transition: opacity 1.2s ease, background 1.2s ease;
+  background: radial-gradient(46% 56% at 86% 24%, rgba(196, 138, 82, 0.07), transparent 72%);
+  opacity: 0.7;
+}
+[data-phase="racing"] .app-aura {
+  background: radial-gradient(46% 56% at 86% 24%, rgba(34, 211, 238, 0.22), transparent 72%);
+  opacity: 1;
+}
+[data-phase="escalating"] .app-aura {
+  background: radial-gradient(46% 56% at 86% 24%, rgba(245, 158, 11, 0.22), transparent 72%);
+  opacity: 1;
+}
+[data-won="true"] .app-aura {
+  background: radial-gradient(46% 56% at 86% 24%, rgba(16, 185, 129, 0.22), transparent 72%);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-aura { transition: none; }
+}
