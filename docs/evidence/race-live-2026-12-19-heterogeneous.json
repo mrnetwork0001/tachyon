@@ -1,0 +1,96 @@
+{
+  "evidence": "live races after per-lane models were added (5 strategies on 4 Fireworks models), with the account's balance running low",
+  "command": "npm run race:live -- <scenarioId>",
+  "readAt": "2026-12-19",
+  "laneModels": {
+    "surgical": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast",
+    "structural": "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+    "defensive": "accounts/fireworks/routers/deepseek-v4p1-flash-1017-ultrafast",
+    "rewrite": "accounts/fireworks/routers/glm-5p3-fast",
+    "contrarian": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast"
+  },
+  "note": "Transcribed from the terminal output. During this run the Fireworks account balance ran low; lanes that hit HTTP 402 are recorded as FAIL with that error and are not hidden. Cost figures are estimates from Fireworks list prices.",
+  "scenarios": [
+    {
+      "id": "token-bucket",
+      "baseline": { "passed": 1, "total": 6 },
+      "lanesPassed": 5,
+      "lanes": [
+        { "id": "surgical", "passed": true, "isWinner": true, "tests": "6/6", "totalMs": 1486 },
+        { "id": "contrarian", "passed": true, "isWinner": false, "tests": "6/6", "totalMs": 1782 },
+        { "id": "structural", "passed": true, "isWinner": false, "tests": "6/6", "totalMs": 2556 },
+        { "id": "rewrite", "passed": true, "isWinner": false, "tests": "6/6", "totalMs": 2707 },
+        { "id": "defensive", "passed": true, "isWinner": false, "tests": "6/6", "totalMs": 2869 }
+      ],
+      "winnerLaneId": "surgical",
+      "ttgpMs": 1486,
+      "aggregateTokPerSec": 2111,
+      "sequentialEstimateMs": 11400,
+      "parallelWallMs": 2869,
+      "speedupFactor": 4.0,
+      "estimatedCostUsd": 0.05,
+      "frontierEstimateUsd": 0.60
+    },
+    {
+      "id": "ledger-reconciler",
+      "baseline": { "passed": 0, "total": 5 },
+      "lanesPassed": 5,
+      "lanes": [
+        { "id": "surgical", "passed": true, "isWinner": true, "tests": "5/5", "totalMs": 2507 },
+        { "id": "contrarian", "passed": true, "isWinner": false, "tests": "5/5", "totalMs": 2603 },
+        { "id": "structural", "passed": true, "isWinner": false, "tests": "5/5", "totalMs": 3537 },
+        { "id": "rewrite", "passed": true, "isWinner": false, "tests": "5/5", "totalMs": 3904 },
+        { "id": "defensive", "passed": true, "isWinner": false, "tests": "5/5", "totalMs": 4181 }
+      ],
+      "winnerLaneId": "surgical",
+      "ttgpMs": 2507,
+      "aggregateTokPerSec": 3004,
+      "sequentialEstimateMs": 16732,
+      "parallelWallMs": 4181,
+      "speedupFactor": 4.0,
+      "estimatedCostUsd": 0.08,
+      "frontierEstimateUsd": 1.11
+    },
+    {
+      "id": "lru-stampede",
+      "baseline": { "passed": 1, "total": 5 },
+      "lanesPassed": 4,
+      "lanes": [
+        { "id": "rewrite", "passed": false, "isWinner": false, "error": "HTTP 402: account balance is running low", "totalMs": 621 },
+        { "id": "surgical", "passed": true, "isWinner": true, "tests": "5/5", "totalMs": 2462 },
+        { "id": "contrarian", "passed": true, "isWinner": false, "tests": "5/5", "totalMs": 2605 },
+        { "id": "structural", "passed": true, "isWinner": false, "tests": "5/5", "totalMs": 2840 },
+        { "id": "defensive", "passed": true, "isWinner": false, "tests": "5/5", "totalMs": 5845 }
+      ],
+      "winnerLaneId": "surgical",
+      "ttgpMs": 2462,
+      "aggregateTokPerSec": 1813,
+      "sequentialEstimateMs": 14373,
+      "parallelWallMs": 5845,
+      "speedupFactor": 2.5,
+      "estimatedCostUsd": 0.07,
+      "frontierEstimateUsd": 0.91
+    },
+    {
+      "id": "dag-scheduler",
+      "baseline": { "passed": 2, "total": 5 },
+      "lanesPassed": 2,
+      "lanes": [
+        { "id": "structural", "passed": false, "isWinner": false, "error": "HTTP 402: account balance is running low", "totalMs": 631 },
+        { "id": "rewrite", "passed": false, "isWinner": false, "error": "HTTP 402: account balance is running low", "totalMs": 633 },
+        { "id": "surgical", "passed": false, "isWinner": false, "error": "HTTP 402: account balance is running low", "totalMs": 654 },
+        { "id": "contrarian", "passed": true, "isWinner": true, "tests": "5/5", "totalMs": 2020 },
+        { "id": "defensive", "passed": true, "isWinner": false, "tests": "5/5", "totalMs": 2870 }
+      ],
+      "winnerLaneId": "contrarian",
+      "ttgpMs": 2020,
+      "aggregateTokPerSec": 1480,
+      "sequentialEstimateMs": 6808,
+      "parallelWallMs": 2870,
+      "speedupFactor": 2.4,
+      "estimatedCostUsd": 0.02,
+      "frontierEstimateUsd": 0.37
+    }
+  ],
+  "totals": { "races": 4, "lanesRun": 20, "lanesPassed": 16, "lanesFailedOn402": 4 }
+}

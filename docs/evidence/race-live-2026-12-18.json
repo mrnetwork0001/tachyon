@@ -1,0 +1,89 @@
+{
+  "evidence": "live 5-lane races, real Fireworks streams, real sandbox verdicts",
+  "command": "npm run race:live -- <scenarioId>",
+  "readAt": "2026-12-18",
+  "laneModel": "accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast (all 5 lanes; homogeneous run before per-lane models were added)",
+  "note": "Transcribed from the terminal output of that day's runs. The raw terminal log was not written to disk at the time; re-run `npm run race:live` to reproduce (results vary run to run). Speedup is an estimate: sequential estimate / parallel wall time.",
+  "scenarios": [
+    {
+      "id": "token-bucket",
+      "baseline": { "passed": 1, "total": 6 },
+      "lanesPassed": 5,
+      "lanes": [
+        { "id": "surgical", "passed": true, "isWinner": true, "tests": "6/6", "testMs": 137, "totalMs": 1289 },
+        { "id": "rewrite", "passed": true, "isWinner": false, "tests": "6/6", "testMs": 127, "totalMs": 1547 },
+        { "id": "contrarian", "passed": true, "isWinner": false, "tests": "6/6", "testMs": 124, "totalMs": 1673 },
+        { "id": "structural", "passed": true, "isWinner": false, "tests": "6/6", "testMs": 148, "totalMs": 1904 },
+        { "id": "defensive", "passed": true, "isWinner": false, "tests": "6/6", "testMs": 138, "totalMs": 2932 }
+      ],
+      "winnerLaneId": "surgical",
+      "ttgpMs": 1289,
+      "aggregateTokPerSec": 2472,
+      "sequentialEstimateMs": 9345,
+      "parallelWallMs": 2932,
+      "speedupFactor": 3.2
+    },
+    {
+      "id": "ledger-reconciler",
+      "baseline": { "passed": 0, "total": 5 },
+      "lanesPassed": 5,
+      "lanes": [
+        { "id": "surgical", "passed": true, "isWinner": true, "tests": "5/5", "testMs": 141, "totalMs": 3361 },
+        { "id": "contrarian", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 128, "totalMs": 3375 },
+        { "id": "structural", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 121, "totalMs": 3601 },
+        { "id": "rewrite", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 118, "totalMs": 3735 },
+        { "id": "defensive", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 144, "totalMs": 5130 }
+      ],
+      "winnerLaneId": "surgical",
+      "ttgpMs": 3361,
+      "aggregateTokPerSec": 3276,
+      "sequentialEstimateMs": 19202,
+      "parallelWallMs": 5130,
+      "speedupFactor": 3.7
+    },
+    {
+      "id": "lru-stampede",
+      "baseline": { "passed": 1, "total": 5 },
+      "lanesPassed": 5,
+      "lanes": [
+        { "id": "structural", "passed": true, "isWinner": true, "tests": "5/5", "testMs": 150, "totalMs": 1875 },
+        { "id": "defensive", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 152, "totalMs": 1875 },
+        { "id": "surgical", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 124, "totalMs": 2206 },
+        { "id": "rewrite", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 143, "totalMs": 3066 },
+        { "id": "contrarian", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 145, "totalMs": 5882 }
+      ],
+      "winnerLaneId": "structural",
+      "ttgpMs": 1875,
+      "aggregateTokPerSec": 2389,
+      "sequentialEstimateMs": 14904,
+      "parallelWallMs": 5882,
+      "speedupFactor": 2.5
+    },
+    {
+      "id": "dag-scheduler",
+      "baseline": { "passed": 2, "total": 5 },
+      "lanesPassed": 5,
+      "lanes": [
+        { "id": "surgical", "passed": true, "isWinner": true, "tests": "5/5", "testMs": 132, "totalMs": 1474 },
+        { "id": "structural", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 126, "totalMs": 1512 },
+        { "id": "contrarian", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 123, "totalMs": 1679 },
+        { "id": "defensive", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 123, "totalMs": 1854 },
+        { "id": "rewrite", "passed": true, "isWinner": false, "tests": "5/5", "testMs": 122, "totalMs": 1937 }
+      ],
+      "winnerLaneId": "surgical",
+      "ttgpMs": 1474,
+      "aggregateTokPerSec": 4135,
+      "sequentialEstimateMs": 8456,
+      "parallelWallMs": 1937,
+      "speedupFactor": 4.4
+    }
+  ],
+  "escalationFallback": {
+    "model": "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+    "testsPassed": 6,
+    "testsTotal": 6,
+    "totalMs": 13700,
+    "note": "Forced Tier 2 escalation run on 2026-12-18 (no closed-model key configured). Transcribed from the terminal output; the scenario id was not recorded in the transcript."
+  },
+  "totals": { "races": 4, "lanesRun": 20, "lanesPassed": 20, "ttgpMs": { "min": 1289, "max": 3361 }, "aggregateTokPerSec": { "min": 2389, "max": 4135 } }
+}

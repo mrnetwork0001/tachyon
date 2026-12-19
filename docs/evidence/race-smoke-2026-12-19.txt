@@ -1,0 +1,85 @@
+━━ A. Mixed lanes: one winner, bad output, API error ━━
+  race:start   baseline 1/6 in 111ms, 5 lanes: surgical→scripted, structural→scripted, defensive→scripted, rewrite→scripted, contrarian→scripted
+  lane:result  defensive  FAIL 0/0 test 0ms total 8ms  (Model output contained no fenced code block with a patched file.)
+  lane:result  rewrite    FAIL 0/0 test 0ms total 21ms  (Generation failed: 429 rate limited (simulated))
+  lane:testing structural gen 179ms @ 872 tok/s — commit tokens before awaiting; clamp + advance refill
+  lane:testing surgical   gen 205ms @ 868 tok/s — no-op patch (should fail)
+  lane:result  structural PASS 6/6 test 129ms total 312ms  [WINNER]
+  lane:result  surgical   FAIL 1/6 test 120ms total 327ms
+  lane:testing contrarian gen 675ms @ 227 tok/s — same fix, slower lane
+  lane:result  contrarian PASS 6/6 test 131ms total 809ms
+  race:complete winner=structural ttgp=312ms agg=730 tok/s seq=1477ms par=809ms speedup=1.8× cost≈— frontier≈$0.04 stopped=0 saved≈0 tok
+  ok first event is race:start
+  ok 5 lane:result events
+  ok exactly one winner
+  ok structural wins (first real PASS)
+  ok later passing lane is PASSED but not WINNER
+  ok missing code block reported as lane error
+  ok API error reported as lane error
+  ok no escalation when a lane wins
+  ok lane:token events streamed
+  event counts: {
+  'race:start': 1,
+  'lane:token': 29,
+  'lane:result': 5,
+  'lane:testing': 3,
+  'race:complete': 1
+}
+
+━━ B. All lanes fail → Tier 2 escalation wins ━━
+  ok escalation received escalation prompt
+  race:start   baseline 1/6 in 110ms, 5 lanes: surgical→scripted, structural→scripted, defensive→scripted, rewrite→scripted, contrarian→scripted
+  lane:testing surgical   gen 203ms @ 872 tok/s — wrong guess
+  lane:testing structural gen 204ms @ 868 tok/s — wrong guess
+  lane:testing defensive  gen 204ms @ 868 tok/s — wrong guess
+  lane:testing rewrite    gen 204ms @ 868 tok/s — wrong guess
+  lane:testing contrarian gen 204ms @ 868 tok/s — wrong guess
+  lane:result  contrarian FAIL 1/6 test 144ms total 352ms
+  lane:result  rewrite    FAIL 1/6 test 145ms total 352ms
+  lane:result  defensive  FAIL 1/6 test 146ms total 352ms
+  lane:result  structural FAIL 1/6 test 146ms total 352ms
+  lane:result  surgical   FAIL 1/6 test 145ms total 352ms
+  escalation:start Stub escalation (test) — All 5 fast-lane patches failed the real test suite.
+  escalation:result PASS 6/6 in 304ms
+  race:complete winner=escalation ttgp=656ms agg=4338 tok/s seq=1760ms par=352ms speedup=5× cost≈— frontier≈$0.08 stopped=0 saved≈0 tok
+  ok escalation:start after 5 failures
+  ok escalation patch PASSES in sandbox
+  ok winner = escalation with TTGP
+
+━━ C. Forced escalation demo: lane results stay real ━━
+  race:start   baseline 1/6 in 115ms, 5 lanes: surgical→scripted, structural→scripted, defensive→scripted, rewrite→scripted, contrarian→scripted
+  lane:testing surgical   gen 170ms @ 894 tok/s — fix
+  lane:testing structural gen 197ms @ 893 tok/s — nope
+  lane:testing defensive  gen 198ms @ 889 tok/s — nope
+  lane:testing rewrite    gen 198ms @ 889 tok/s — nope
+  lane:testing contrarian gen 198ms @ 889 tok/s — nope
+  lane:result  surgical   PASS 6/6 test 135ms total 307ms  [WINNER]
+  lane:result  structural FAIL 1/6 test 130ms total 329ms
+  lane:result  rewrite    FAIL 1/6 test 130ms total 329ms
+  lane:result  defensive  FAIL 1/6 test 130ms total 329ms
+  lane:result  contrarian FAIL 1/6 test 132ms total 331ms
+  escalation:start Stub escalation (test) — Escalation demo forced — fast lane "surgical" already won; Tier 2 runs for comparison.
+  escalation:result FAIL 1/6 in 335ms
+  race:complete winner=surgical ttgp=307ms agg=4323 tok/s seq=1625ms par=331ms speedup=4.9× cost≈— frontier≈$0.08 stopped=0 saved≈0 tok
+  ok escalation runs when forced
+  ok failing escalation patch honestly FAILS
+  ok real lane winner is kept
+
+━━ E. Stop on first green + per-lane models ━━
+  race:start   baseline 1/6 in 110ms, 5 lanes: surgical→model-a, structural→model-b, defensive→scripted, rewrite→scripted, contrarian→scripted
+  lane:testing surgical   gen 172ms @ 890 tok/s — fast correct fix
+  lane:result  surgical   PASS 6/6 test 118ms total 292ms  [WINNER]
+  lane:result  structural STOPPED 0/0 test 0ms total 308ms
+  lane:result  defensive  STOPPED 0/0 test 0ms total 308ms
+  lane:result  rewrite    STOPPED 0/0 test 0ms total 308ms
+  lane:result  contrarian STOPPED 0/0 test 0ms total 308ms
+  race:complete winner=surgical ttgp=292ms agg=756 tok/s seq=1524ms par=308ms speedup=4.9× cost≈— frontier≈$0.02 stopped=4 saved≈612 tok
+  ok per-lane models reach race:start (override + fallback)
+  ok 4 slower lanes stopped after the first green
+  ok race:complete lists stopped lanes
+  ok stopped lanes do not trigger escalation
+
+━━ D. Already-passing baseline is rejected ━━
+  ok race:error(input) for green baseline
+
+PASS: race orchestration verified (stub LLM, real sandbox).

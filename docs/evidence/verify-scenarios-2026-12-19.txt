@@ -1,0 +1,208 @@
+Tachyon Phase 1 sandbox verification — node v26.5.0
+
+━━ 1. Baseline: buggy scenarios must FAIL ━━
+
+▶ Async Token-Bucket Rate Limiter [token-bucket]
+  runner=tsx exit=1 durationMs=114 tests: 1/6 passed, 5 failed
+  ok genuinely FAILS (real assertion failures, no timeout)
+  stderr:
+    │ (empty)
+  failure summary (from test runner):
+    │ ✖ failing tests:
+    │ 
+    │ test at solution.test.ts:19:1
+    │ ✖ burst: 10 concurrent acquires against capacity 5 grant exactly 5 (0.822875ms)
+    │   AssertionError [ERR_ASSERTION]: granted count
+    │   
+    │   10 !== 5
+    │   
+    │       at TestContext.<anonymous> (solution.test.ts:31:10)
+    │     generatedMessage: false,
+    │     code: 'ERR_ASSERTION',
+    │     actual: 10,
+    │     expected: 5,
+    │     operator: 'strictEqual',
+    │     diff: 'simple'
+    │   }
+    │ 
+    │ test at solution.test.ts:36:1
+    │ ✖ refill credits elapsed time exactly once (0.188542ms)
+    │   AssertionError [ERR_ASSERTION]: reading the bucket twice must not double-credit
+    │   
+    │   4 !== 2
+    │   
+    │       at TestContext.<anonymous> (solution.test.ts:42:10)
+    │     generatedMessage: false,
+    │     code: 'ERR_ASSERTION',
+    │     actual: 4,
+    │     expected: 2,
+    │     operator: 'strictEqual',
+    │     diff: 'simple'
+    │   }
+    │ 
+    │ test at solution.test.ts:45:1
+    │ ✖ fractional refill precision across many small ticks (0.45675ms)
+    │   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    │   + actual - expected
+    │   
+    │     [
+    │       0,
+    │   -   1,
+
+▶ Multi-Currency Ledger Reconciler [ledger-reconciler]
+  runner=tsx exit=1 durationMs=112 tests: 0/5 passed, 5 failed
+  ok genuinely FAILS (real assertion failures, no timeout)
+  stderr:
+    │ (empty)
+  failure summary (from test runner):
+    │ ✖ failing tests:
+    │ 
+    │ test at solution.test.ts:7:1
+    │ ✖ even split conserves every cent (largest-remainder, first parties absorb the extra) (1.06875ms)
+    │   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    │   + actual - expected
+    │   
+    │     [
+    │   -   33.34,
+    │       33.33,
+    │       33.33,
+    │   +   33.33
+    │     ]
+    │   
+    │       at TestContext.<anonymous> (solution.test.ts:8:10)
+    │     generatedMessage: true,
+    │     code: 'ERR_ASSERTION',
+    │     actual: [Array],
+    │     expected: [Array],
+    │     operator: 'deepStrictEqual',
+    │     diff: 'simple'
+    │   }
+    │ 
+    │ test at solution.test.ts:14:1
+    │ ✖ weighted split uses largest-remainder penny distribution (0.167334ms)
+    │   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    │   + actual - expected
+    │   
+    │     [
+    │   -   4.29,
+    │       4.28,
+    │   +   4.28,
+    │   +   1.4399999999999995
+    │   -   1.43
+    │     ]
+    │   
+    │       at TestContext.<anonymous> (solution.test.ts:18:10)
+    │     generatedMessage: true,
+    │     code: 'ERR_ASSERTION',
+    │     actual: [Array],
+
+▶ LRU Cache with TTL & Stampede Coalescing [lru-stampede]
+  runner=tsx exit=1 durationMs=112 tests: 1/5 passed, 4 failed
+  ok genuinely FAILS (real assertion failures, no timeout)
+  stderr:
+    │ (empty)
+  failure summary (from test runner):
+    │ ✖ failing tests:
+    │ 
+    │ test at solution.test.ts:17:1
+    │ ✖ coalesces 10 concurrent misses into a single upstream fetch (2.058583ms)
+    │   AssertionError [ERR_ASSERTION]: upstream was stampeded
+    │   
+    │   10 !== 1
+    │   
+    │       at TestContext.<anonymous> (solution.test.ts:26:10)
+    │     generatedMessage: false,
+    │     code: 'ERR_ASSERTION',
+    │     actual: 10,
+    │     expected: 1,
+    │     operator: 'strictEqual',
+    │     diff: 'simple'
+    │   }
+    │ 
+    │ test at solution.test.ts:32:1
+    │ ✖ a failed fetch is not cached: the next call retries upstream (0.6675ms)
+    │   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    │   + actual - expected
+    │   
+    │     [
+    │   +   'fulfilled',
+    │   +   'fulfilled'
+    │   -   'rejected',
+    │   -   'rejected'
+    │     ]
+    │   
+    │       at TestContext.<anonymous> (solution.test.ts:42:10)
+    │     generatedMessage: true,
+    │     code: 'ERR_ASSERTION',
+    │     actual: [Array],
+    │     expected: [Array],
+    │     operator: 'deepStrictEqual',
+    │     diff: 'simple'
+    │   }
+    │ 
+    │ test at solution.test.ts:59:1
+    │ ✖ expired entries are purged before evicting a live entry (0.100583ms)
+
+▶ DAG Task Scheduler [dag-scheduler]
+  runner=tsx exit=1 durationMs=110 tests: 2/5 passed, 3 failed
+  ok genuinely FAILS (real assertion failures, no timeout)
+  stderr:
+    │ (empty)
+  failure summary (from test runner):
+    │ ✖ failing tests:
+    │ 
+    │ test at solution.test.ts:16:1
+    │ ✖ newly-ready tasks are scheduled by priority, not arrival order (1.128667ms)
+    │   AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+    │   + actual - expected
+    │   
+    │     [
+    │       'a',
+    │   +   'e',
+    │   +   'c',
+    │       'b',
+    │       'd',
+    │   -   'e',
+    │   -   'c'
+    │     ]
+    │   
+    │       at TestContext.<anonymous> (solution.test.ts:18:10)
+    │     generatedMessage: true,
+    │     code: 'ERR_ASSERTION',
+    │     actual: [Array],
+    │     expected: [Array],
+    │     operator: 'deepStrictEqual',
+    │     diff: 'simple'
+    │   }
+    │ 
+    │ test at solution.test.ts:21:1
+    │ ✖ detects an indirect cycle in a disconnected component (0.14825ms)
+    │   AssertionError [ERR_ASSERTION]: Missing expected exception.
+    │       at TestContext.<anonymous> (solution.test.ts:23:10)
+    │     generatedMessage: false,
+    │     code: 'ERR_ASSERTION',
+    │     actual: undefined,
+    │     expected: [Function (anonymous)],
+    │     operator: 'throws',
+    │     diff: 'simple'
+    │   }
+    │ 
+    │ test at solution.test.ts:43:1
+    │ ✖ a failure cancels everything downstream (transitively) but not siblings (0.235625ms)
+
+━━ 2. Satisfiability: reference fixes must PASS ━━
+  ok token-bucket: 6/6 passed in 109ms
+  ok ledger-reconciler: 5/5 passed in 105ms
+  ok lru-stampede: 5/5 passed in 106ms
+  ok dag-scheduler: 5/5 passed in 104ms
+
+━━ 3. Parallel load: 5 concurrent sandboxes (race-like) ━━
+  ok 5 parallel runs all FAIL — wall 133ms vs 652ms summed
+
+━━ 4. Sandbox safety ━━
+  ok infinite loop killed by timeout (timedOut=true, 8003ms)
+  ok API keys / secrets are not visible inside the sandbox
+  ok syntax error in candidate reported as FAIL (109ms)
+  ok temp dirs cleaned up (tachyon-sandbox-* before=0, after=0)
+
+PASS: Phase 1 verified.
