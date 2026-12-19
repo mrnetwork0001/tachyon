@@ -1,4 +1,4 @@
-import { ChevronsUp, CircleCheck, ExternalLink, KeyRound } from "lucide-react";
+import { BoostMark, KeyMark, OutMark, PassMark, SourceMark, TachyonMark } from "@/components/icons";
 import Link from "next/link";
 import { LandingEffects } from "@/components/landing/LandingEffects";
 import { MobileNav } from "@/components/landing/MobileNav";
@@ -51,9 +51,9 @@ function KeyLink({ href, children, size = "md" }: { href: string; children: Reac
         size === "lg" ? "h-12 w-full px-5 text-base sm:w-auto" : "h-9 px-3.5 text-sm"
       }`}
     >
-      <KeyRound className="size-4 text-fast" />
+      <KeyMark className="size-4 text-fast" />
       {children}
-      <ExternalLink className="size-3.5 text-slate-500" />
+      <OutMark className="size-3.5 text-slate-500" />
     </a>
   );
 }
@@ -129,10 +129,7 @@ export default function Landing() {
         <nav className={`${WRAP} flex items-center gap-6 py-3`}>
           <Link href="/" className="flex items-center gap-2.5">
             <span className="flex size-7 items-center justify-center rounded-md border border-fast/50 bg-fast/10">
-              <svg viewBox="0 0 24 24" className="size-4 text-fast" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
-                <path d="M3 12h6M2 7h9M4 17h7" strokeLinecap="round" />
-                <path d="M13 3l8 9-8 9" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <TachyonMark className="size-4 text-fast" />
             </span>
             <span className="font-mono text-sm font-bold tracking-[0.2em] text-slate-100">TACHYON</span>
           </Link>
@@ -196,7 +193,7 @@ export default function Landing() {
               <p className="mt-5 flex flex-wrap items-center gap-2 font-mono text-xs">
                 {fw.configured ? (
                   <>
-                    <CircleCheck className="size-3.5 text-pass" />
+                    <PassMark className="size-3.5 text-pass" />
                     <span className="text-pass">Fireworks key detected</span>
                     <span className="text-slate-500">
                       · {LANE_SPECS.length} lanes on {modelCount} models · ready to race
@@ -371,7 +368,7 @@ export default function Landing() {
               ))}
             </div>
             <div data-reveal className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-closed/40 bg-closed/[0.06] p-4 text-sm">
-              <ChevronsUp className="size-4 text-closed" />
+              <BoostMark className="size-4 text-closed" />
               <span className="font-semibold text-closed">Tier 2 · Closed escalation</span>
               <span className="text-slate-400">
                 If all five fail, a closed frontier model (Claude or GPT) gets every failed diff and its real sandbox trace.
@@ -472,10 +469,7 @@ npm run dev
             <div className="foot-brand-col">
               <Link href="/" className="inline-flex items-center gap-2.5">
                 <span className="flex size-7 items-center justify-center rounded-md border border-fast/50 bg-fast/10">
-                  <svg viewBox="0 0 24 24" className="size-4 text-fast" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
-                    <path d="M3 12h6M2 7h9M4 17h7" strokeLinecap="round" />
-                    <path d="M13 3l8 9-8 9" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <TachyonMark className="size-4 text-fast" />
                 </span>
                 <span className="font-mono text-sm font-bold tracking-[0.2em] text-slate-100">TACHYON</span>
               </Link>
@@ -486,9 +480,7 @@ npm run dev
               </p>
               <div className="foot-social">
                 <a href="https://github.com/mrnetwork0001/tachyon" target="_blank" rel="noopener noreferrer" aria-label="Tachyon on GitHub">
-                  <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-                    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
-                  </svg>
+                  <SourceMark className="size-5" />
                 </a>
               </div>
             </div>

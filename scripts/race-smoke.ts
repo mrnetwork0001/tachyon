@@ -42,7 +42,7 @@ function printRace(events: RaceEvent[]) {
         break;
       case "lane:result":
         console.log(
-          `  lane:result  ${e.laneId.padEnd(10)} ${e.cancelled ? "STOPPED" : e.passed ? "PASS" : "FAIL"} ${e.testsPassed}/${e.testsTotal} test ${e.testDurationMs}ms total ${e.totalMs}ms${e.isWinner ? "  🏆 WINNER" : ""}${e.error ? `  (${e.error})` : ""}`,
+          `  lane:result  ${e.laneId.padEnd(10)} ${e.cancelled ? "STOPPED" : e.passed ? "PASS" : "FAIL"} ${e.testsPassed}/${e.testsTotal} test ${e.testDurationMs}ms total ${e.totalMs}ms${e.isWinner ? "  [WINNER]" : ""}${e.error ? `  (${e.error})` : ""}`,
         );
         break;
       case "escalation:start":
@@ -106,7 +106,7 @@ const fence = (code: string, hypothesis: string) => "```ts\n// HYPOTHESIS: " + h
 let failures = 0;
 function expect(ok: boolean, label: string) {
   if (!ok) failures++;
-  console.log(`  ${ok ? "✔" : "✘ UNEXPECTED"} ${label}`);
+  console.log(`  ${ok ? "ok" : "UNEXPECTED"} ${label}`);
 }
 
 async function stubMode() {
@@ -218,7 +218,7 @@ async function stubMode() {
   });
   expect(events.length === 1 && events[0].type === "race:error" && events[0].kind === "input", "race:error(input) for green baseline");
 
-  console.log(failures === 0 ? "\n✅ Race orchestration verified (stub LLM, real sandbox)." : `\n❌ ${failures} unexpected result(s).`);
+  console.log(failures === 0 ? "\nPASS: race orchestration verified (stub LLM, real sandbox)." : `\nFAIL: ${failures} unexpected result(s).`);
   process.exit(failures === 0 ? 0 : 1);
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Loader2, Swords, X, XCircle } from "lucide-react";
+import { DuelMark, FailMark, PassMark, SpinnerMark } from "./icons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DiffView, diffStats } from "@/components/ide/DiffView";
 import { fmtSeconds } from "@/lib/format";
@@ -138,7 +138,7 @@ export function DuelModal({ candidates, testCode, filename, onClose }: Props) {
           <div className="min-h-5 text-[11px]">
             {running && !result && !error && (
               <span className="inline-flex items-center gap-1.5 text-fast">
-                <Loader2 className="size-3.5 animate-spin" /> running in sandbox…
+                <SpinnerMark className="size-3.5 animate-spin" /> running in sandbox…
               </span>
             )}
             {!running && error && <span className="text-fail">Sandbox error: {error}</span>}
@@ -148,7 +148,7 @@ export function DuelModal({ candidates, testCode, filename, onClose }: Props) {
                   result.passed ? "border-pass/50 text-pass" : "border-fail/50 text-fail"
                 }`}
               >
-                {result.passed ? <CheckCircle2 className="size-3.5" /> : <XCircle className="size-3.5" />}
+                {result.passed ? <PassMark className="size-3.5" /> : <FailMark className="size-3.5" />}
                 {result.passed ? "PASSED" : "FAILED"} {result.testsPassed}/{result.testsTotal} in {fmtSeconds(result.durationMs)}
               </span>
             )}
@@ -174,7 +174,7 @@ export function DuelModal({ candidates, testCode, filename, onClose }: Props) {
         <header className="flex flex-wrap items-start justify-between gap-3 border-b border-edge px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <Swords className="size-4 text-fast" />
+              <DuelMark className="size-4 text-fast" />
               <h2 className="text-sm font-semibold text-slate-100">Two-patch duel</h2>
               <span className="font-mono text-[11px] text-slate-500">{filename}</span>
             </div>
@@ -183,7 +183,7 @@ export function DuelModal({ candidates, testCode, filename, onClose }: Props) {
             </p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-400 hover:bg-edge hover:text-slate-100">
-            <X className="size-4" />
+            <FailMark className="size-4" />
           </button>
         </header>
 
@@ -230,7 +230,7 @@ export function DuelModal({ candidates, testCode, filename, onClose }: Props) {
                 disabled={running || !left || !right || left.laneId === right.laneId}
                 className="inline-flex h-8 items-center gap-1.5 rounded bg-fast px-3 text-xs font-semibold text-ink hover:bg-cyan-300 disabled:opacity-60"
               >
-                {running ? <Loader2 className="size-3.5 animate-spin" /> : <Swords className="size-3.5" />}
+                {running ? <SpinnerMark className="size-3.5 animate-spin" /> : <DuelMark className="size-3.5" />}
                 {running ? "Running duel…" : "Run duel in sandbox"}
               </button>
             </div>

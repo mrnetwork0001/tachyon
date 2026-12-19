@@ -1,7 +1,7 @@
 "use client";
 
 import { parsePatch } from "diff";
-import { CheckCircle2, Download, Loader2, FlaskConical, X, XCircle } from "lucide-react";
+import { FailMark, PassMark, SandboxMark, SaveMark, SpinnerMark } from "./icons";
 import { useEffect, useMemo, useState } from "react";
 import { fmtSeconds } from "@/lib/format";
 import type { VerifyResponse } from "@/lib/types";
@@ -178,7 +178,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
               ))}
             </div>
             <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-slate-400 hover:bg-edge hover:text-slate-100">
-              <X className="size-4" />
+              <FailMark className="size-4" />
             </button>
           </div>
         </header>
@@ -229,25 +229,30 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
           <div className="min-w-0 text-xs">
             {verifying && (
               <span className="inline-flex items-center gap-1.5 text-closed">
-                <Loader2 className="size-3.5 animate-spin" /> Applying patch & running the test suite 3× in fresh sandboxes (flake check)…
+                <SpinnerMark className="size-3.5 animate-spin" /> Applying patch & running the test suite 3× in fresh sandboxes (flake check)…
               </span>
             )}
             {!verifying && verify && verify.stability && (
               <span className={`inline-flex flex-wrap items-center gap-x-1.5 ${verify.stability.passed === verify.stability.runs ? "text-pass" : "text-fail"}`}>
-                {verify.stability.passed === verify.stability.runs ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
+                {verify.stability.passed === verify.stability.runs ? <PassMark className="size-4" /> : <FailMark className="size-4" />}
                 Applied. Flake check:{" "}
                 <strong className="font-semibold">
                   {verify.stability.passed}/{verify.stability.runs} fresh sandbox runs green
                 </strong>
-                <span className="font-mono text-[11px] text-slate-400">
-                  ({verify.stability.results.map((r) => `${r.passed ? "✓" : "✗"} ${fmtSeconds(r.durationMs)}`).join(" · ")})
+                <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+                  {verify.stability.results.map((r, i) => (
+                    <span key={i} className={`inline-flex items-center gap-0.5 ${r.passed ? "text-pass" : "text-fail"}`}>
+                      {r.passed ? <PassMark className="size-2.5" /> : <FailMark className="size-2.5" />}
+                      {fmtSeconds(r.durationMs)}
+                    </span>
+                  ))}
                 </span>
                 {verify.stability.passed !== verify.stability.runs && <span>— flaky or failing patch</span>}
               </span>
             )}
             {!verifying && verify && !verify.stability && (
               <span className={`inline-flex items-center gap-1.5 ${verify.passed ? "text-pass" : "text-fail"}`}>
-                {verify.passed ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
+                {verify.passed ? <PassMark className="size-4" /> : <FailMark className="size-4" />}
                 Applied. Re-verified in sandbox: {verify.passed ? "100% green" : "FAILED"} — {verify.testsPassed}/{verify.testsTotal} tests in{" "}
                 {fmtSeconds(verify.durationMs)}
               </span>
@@ -263,7 +268,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
               onClick={download}
               className="inline-flex h-8 items-center gap-1.5 rounded border border-edge px-3 text-xs text-slate-200 hover:border-edge-strong"
             >
-              <Download className="size-3.5" /> Download .patch
+              <SaveMark className="size-3.5" /> Download .patch
             </button>
             <button
               type="button"
@@ -271,7 +276,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
               disabled={verifying}
               className="inline-flex h-8 items-center gap-1.5 rounded bg-pass px-3 text-xs font-semibold text-ink hover:bg-emerald-400 disabled:opacity-60"
             >
-              <FlaskConical className="size-3.5" /> Apply & Re-verify ×3
+              <SandboxMark className="size-3.5" /> Apply & Re-verify ×3
             </button>
           </div>
         </footer>

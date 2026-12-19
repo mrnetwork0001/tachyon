@@ -1,6 +1,7 @@
 // Illustrative diagram of how a race resolves (a loop, not live data). The real race lives at /app.
 // Each lane runs its own strategy on its own Fireworks open-weight model.
 
+import { FailMark } from "@/components/icons";
 import { DEFAULT_LANE_MODELS, laneModelLabel } from "@/lib/lanes";
 import type { LaneId } from "@/lib/types";
 
@@ -37,8 +38,8 @@ export function RaceSchematic() {
         <span className="font-mono text-[10px] tracking-[0.14em] text-slate-600 uppercase">illustrative</span>
       </div>
 
-      <div className="border-b border-edge bg-fail/[0.06] px-4 py-2 font-mono text-[11px] text-fail">
-        ✖ baseline 1/6 passing · burst grants 10 of capacity 5
+      <div className="flex items-center gap-2 border-b border-edge bg-fail/[0.06] px-4 py-2 font-mono text-[11px] text-fail">
+        <FailMark className="size-3 shrink-0" /> baseline 1/6 passing · burst grants 10 of capacity 5
       </div>
 
       <ul className="space-y-3.5 px-4 py-4">

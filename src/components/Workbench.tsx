@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronsUp, Code2, Download, Files, Flag, FlaskConical, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Square, SquareTerminal, Swords, Timer, X } from "lucide-react";
+import { BoostMark, BugMark, PassMark, DuelMark, FailMark, FileCodeMark, OutputMark, PlayMark, ResetMark, SandboxMark, SaveMark, SidebarMark, StopMark, TachyonMark, WinnerFlag } from "./icons";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CUSTOM_STARTER_CODE, CUSTOM_STARTER_TESTS } from "@/lib/customStarter";
@@ -520,14 +520,11 @@ export function Workbench({ scenarios, config }: Props) {
           title={`${explorerOpen ? "Collapse" : "Expand"} sidebar (⌘B)`}
           className="flex size-7 items-center justify-center rounded text-slate-500 hover:bg-edge/60 hover:text-slate-200 max-md:hidden"
         >
-          {explorerOpen ? <PanelLeftClose className="size-4" /> : <PanelLeftOpen className="size-4" />}
+          <SidebarMark open={explorerOpen} className="size-4" />
         </button>
         <Link href="/" title="Tachyon home" className="flex items-center gap-2 pr-2">
           <span className="flex size-6 items-center justify-center rounded border border-fast/40 bg-fast/10">
-            <svg viewBox="0 0 24 24" className="size-3.5 text-fast" fill="none" stroke="currentColor" strokeWidth={2.4} aria-hidden>
-              <path d="M3 12h6M2 7h9M4 17h7" strokeLinecap="round" />
-              <path d="M13 3l8 9-8 9" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <TachyonMark className="size-3.5 text-fast" />
           </span>
           <span className="font-mono text-[12px] font-bold tracking-[0.2em] text-slate-100">TACHYON</span>
         </Link>
@@ -551,7 +548,7 @@ export function Workbench({ scenarios, config }: Props) {
               disabled={running}
               onChange={(e) => setStopOnFirstGreen(e.target.checked)}
             />
-            <Flag className="size-3.5 text-fast/80" /> <span className="max-lg:hidden">Stop on first green</span>
+            <WinnerFlag className="size-3.5 text-fast/80" /> <span className="max-lg:hidden">Stop on first green</span>
             <span className="lg:hidden">Stop on green</span>
           </label>
           <label
@@ -565,7 +562,7 @@ export function Workbench({ scenarios, config }: Props) {
               disabled={running}
               onChange={(e) => setForceEscalation(e.target.checked)}
             />
-            <ChevronsUp className="size-3.5 text-closed/80" /> <span className="max-sm:hidden">Also run Tier 2</span>
+            <BoostMark className="size-3.5 text-closed/80" /> <span className="max-sm:hidden">Also run Tier 2</span>
             <span className="sm:hidden">Tier 2</span>
           </label>
           {running ? (
@@ -574,7 +571,7 @@ export function Workbench({ scenarios, config }: Props) {
               onClick={stop}
               className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded border border-fail/60 px-3 text-[12px] font-medium whitespace-nowrap text-fail hover:bg-fail/10 md:h-7"
             >
-              <Square className="size-3 fill-current" /> Stop
+              <StopMark className="size-3" /> Stop
             </button>
           ) : (
             <button
@@ -584,7 +581,7 @@ export function Workbench({ scenarios, config }: Props) {
               title={config.fireworksConfigured ? "Run the race (⌘↵)" : "Set FIREWORKS_API_KEY to race"}
               className="inline-flex h-8 shrink-0 items-center gap-2 rounded bg-fast px-3 text-[12px] font-semibold whitespace-nowrap text-ink hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 md:h-7"
             >
-              <Play className="size-3 fill-current" /> Run race
+              <PlayMark className="size-3" /> Run race
               <span className="font-mono text-[10.5px] font-normal text-ink/60 max-md:hidden">⌘↵</span>
             </button>
           )}
@@ -635,7 +632,7 @@ export function Workbench({ scenarios, config }: Props) {
                   <span className={candidate.tone === "closed" ? "text-closed" : "text-fast"}>{candidate.label}</span>
                   <span className="text-slate-500">{candidate.diff ? "diff" : candidate.streaming ? "live" : ""}</span>
                   <button type="button" aria-label="Close" onClick={() => setFocus({ kind: "source" })} className="text-slate-500 hover:text-slate-200">
-                    <X className="size-3.5" />
+                    <FailMark className="size-3.5" />
                   </button>
                 </div>
               )}
@@ -659,7 +656,7 @@ export function Workbench({ scenarios, config }: Props) {
                     onClick={resetSource}
                     className="inline-flex h-6 items-center gap-1 rounded px-2 text-[11px] text-slate-400 hover:bg-edge/60 hover:text-slate-200 disabled:opacity-40"
                   >
-                    <RotateCcw className="size-3" /> Restore bug
+                    <ResetMark className="size-3" /> Restore bug
                   </button>
                 )}
               </div>
@@ -693,7 +690,7 @@ export function Workbench({ scenarios, config }: Props) {
                         title="Pit any two patches against each other in fresh sandboxes"
                         className="inline-flex h-7 items-center gap-1.5 rounded border border-edge px-2.5 text-[11.5px] text-slate-300 hover:border-edge-strong hover:text-slate-100"
                       >
-                        <Swords className="size-3.5" /> Duel
+                        <DuelMark className="size-3.5" /> Duel
                       </button>
                     )}
                     <button
@@ -701,7 +698,7 @@ export function Workbench({ scenarios, config }: Props) {
                       onClick={downloadPatch}
                       className="inline-flex h-7 items-center gap-1.5 rounded border border-edge px-2.5 text-[11.5px] text-slate-300 hover:border-edge-strong hover:text-slate-100"
                     >
-                      <Download className="size-3.5" /> .patch
+                      <SaveMark className="size-3.5" /> .patch
                     </button>
                     <button
                       type="button"
@@ -710,7 +707,7 @@ export function Workbench({ scenarios, config }: Props) {
                         candidate.passed ? "bg-pass text-ink hover:bg-emerald-400" : "border border-edge text-slate-300 hover:border-edge-strong"
                       }`}
                     >
-                      <FlaskConical className="size-3.5" /> Review & apply
+                      <SandboxMark className="size-3.5" /> Review & apply
                     </button>
                   </div>
                 )}
@@ -790,8 +787,9 @@ export function Workbench({ scenarios, config }: Props) {
           {status.label}
         </span>
         {previewResult && (
-          <span className={previewResult.passed ? "text-pass" : "text-fail"}>
-            {previewResult.passed ? "✓" : "✗"} {current.modified ? "patched" : "baseline"} {previewResult.testsPassed}/{previewResult.testsTotal}
+          <span className={`inline-flex items-center gap-1 ${previewResult.passed ? "text-pass" : "text-fail"}`}>
+            {previewResult.passed ? <PassMark className="size-3" /> : <FailMark className="size-3" />}
+            {current.modified ? "patched" : "baseline"} {previewResult.testsPassed}/{previewResult.testsTotal}
           </span>
         )}
         <span className="ml-auto">
@@ -808,10 +806,10 @@ export function Workbench({ scenarios, config }: Props) {
       >
         {(
           [
-            { id: "bugs", label: "Bugs", icon: Files },
-            { id: "code", label: "Code", icon: Code2 },
-            { id: "race", label: "Race", icon: state.winner ? Flag : Timer },
-            { id: "output", label: "Output", icon: SquareTerminal },
+            { id: "bugs", label: "Bugs", icon: BugMark },
+            { id: "code", label: "Code", icon: FileCodeMark },
+            { id: "race", label: "Race", icon: state.winner ? WinnerFlag : TachyonMark },
+            { id: "output", label: "Output", icon: OutputMark },
           ] as const
         ).map((t) => {
           const active = mobileTab === t.id;

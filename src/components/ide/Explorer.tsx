@@ -1,6 +1,6 @@
 "use client";
 
-import { FileCode2, FilePlus2 } from "lucide-react";
+import { FileCodeMark, FilePlusMark } from "../icons";
 import type { Scenario } from "@/lib/types";
 
 export const CUSTOM_ID = "custom";
@@ -47,7 +47,7 @@ export function Explorer({ scenarios, selectedId, disabled, baselines, patched, 
               onClick={() => onSelect(s.id)}
               className={railItem(active)}
             >
-              <FileCode2 className="size-4" />
+              <FileCodeMark className="size-4" />
               <span className={`absolute right-3 bottom-2 size-1.5 rounded-full ${DIFFICULTY_DOT[s.difficulty]}`} />
             </button>
           );
@@ -61,7 +61,7 @@ export function Explorer({ scenarios, selectedId, disabled, baselines, patched, 
           onClick={() => onSelect(CUSTOM_ID)}
           className={railItem(selectedId === CUSTOM_ID)}
         >
-          <FilePlus2 className="size-4" />
+          <FilePlusMark className="size-4" />
         </button>
       </nav>
     );
@@ -82,7 +82,7 @@ export function Explorer({ scenarios, selectedId, disabled, baselines, patched, 
           return (
             <li key={s.id}>
               <button type="button" disabled={disabled && !active} onClick={() => onSelect(s.id)} className={item(active)}>
-                <FileCode2 className={`mt-0.5 size-4 shrink-0 ${active ? "text-fast" : "text-slate-500"}`} />
+                <FileCodeMark className={`mt-0.5 size-4 shrink-0 ${active ? "text-fast" : "text-slate-500"}`} />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-2">
                     <span className={`truncate font-mono text-[12.5px] ${active ? "text-slate-100" : "text-slate-300"}`}>{s.filename}</span>
@@ -107,7 +107,7 @@ export function Explorer({ scenarios, selectedId, disabled, baselines, patched, 
 
       <SectionTitle>Your code</SectionTitle>
       <button type="button" disabled={disabled && selectedId !== CUSTOM_ID} onClick={() => onSelect(CUSTOM_ID)} className={item(selectedId === CUSTOM_ID)}>
-        <FilePlus2 className={`mt-0.5 size-4 shrink-0 ${selectedId === CUSTOM_ID ? "text-fast" : "text-slate-500"}`} />
+        <FilePlusMark className={`mt-0.5 size-4 shrink-0 ${selectedId === CUSTOM_ID ? "text-fast" : "text-slate-500"}`} />
         <span className="min-w-0 flex-1">
           <span className={`block font-mono text-[12.5px] ${selectedId === CUSTOM_ID ? "text-slate-100" : "text-slate-300"}`}>custom.ts</span>
           <span className="mt-0.5 block text-[11.5px] text-slate-500">Paste a module and its node:test suite</span>

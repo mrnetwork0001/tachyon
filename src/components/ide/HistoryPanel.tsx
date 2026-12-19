@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Trash2 } from "lucide-react";
+import { ClearMark, HistoryMark } from "../icons";
 import { fmtInt, fmtSeconds } from "@/lib/format";
 import type { HistoryEntry } from "@/lib/history";
 
@@ -83,7 +83,7 @@ export function HistoryPanel({ history, onClear }: HistoryPanelProps) {
   return (
     <section aria-label="Past races" className="shrink-0 border-t border-edge bg-panel">
       <div className="flex h-8 items-center gap-1.5 px-4">
-        <History className="size-3 text-slate-500" aria-hidden />
+        <HistoryMark className="size-3 text-slate-500" aria-hidden />
         <span className="text-[10.5px] font-semibold tracking-[0.14em] text-slate-500 uppercase">Past races</span>
         <span className="font-mono text-[10.5px] text-slate-600 tabular">{history.length}</span>
         {history.length > 0 && (
@@ -92,7 +92,7 @@ export function HistoryPanel({ history, onClear }: HistoryPanelProps) {
             onClick={onClear}
             className="ml-auto inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-mono text-[10.5px] text-slate-500 transition-colors hover:bg-edge/50 hover:text-slate-200"
           >
-            <Trash2 className="size-3" aria-hidden />
+            <ClearMark className="size-3" aria-hidden />
             Clear
           </button>
         )}

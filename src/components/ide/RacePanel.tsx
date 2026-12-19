@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronsUp, FileText, Flag, Link2, Loader2, X } from "lucide-react";
+import { BoostMark, FailMark, PassMark, ReplayMark, ReportMark, SpinnerMark, WinnerFlag } from "../icons";
 import { fmtInt, fmtSeconds } from "@/lib/format";
 import type { HistoryEntry } from "@/lib/history";
 import { laneModelLabel } from "@/lib/lanes";
@@ -40,19 +40,19 @@ function StatusMark({ status }: { status: LaneStatus | "idle" }) {
     case "testing":
       return (
         <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-closed">
-          <Loader2 className="size-3 animate-spin" /> testing
+          <SpinnerMark className="size-3 animate-spin" /> testing
         </span>
       );
     case "winner":
       return (
         <span className="inline-flex items-center gap-1 rounded-sm bg-pass px-1.5 font-mono text-[10.5px] font-semibold text-ink">
-          <Flag className="size-3" /> winner
+          <WinnerFlag className="size-3" /> winner
         </span>
       );
     case "passed":
       return (
         <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-pass">
-          <Check className="size-3" /> pass
+          <PassMark className="size-3" /> pass
         </span>
       );
     case "cancelled":
@@ -65,7 +65,7 @@ function StatusMark({ status }: { status: LaneStatus | "idle" }) {
     case "error":
       return (
         <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-fail">
-          <X className="size-3" /> {status === "error" ? "error" : "fail"}
+          <FailMark className="size-3" /> {status === "error" ? "error" : "fail"}
         </span>
       );
     default:
@@ -165,7 +165,7 @@ export function RacePanel({
             aria-label="Export race report"
             className="flex size-6 items-center justify-center rounded text-slate-500 hover:bg-edge/60 hover:text-slate-200 disabled:opacity-30 disabled:hover:bg-transparent"
           >
-            <FileText className="size-3.5" />
+            <ReportMark className="size-3.5" />
           </button>
           )}
           {onShareReplay && (
@@ -177,7 +177,7 @@ export function RacePanel({
             aria-label="Copy replay link"
             className="flex size-6 items-center justify-center rounded text-slate-500 hover:bg-edge/60 hover:text-slate-200 disabled:opacity-30 disabled:hover:bg-transparent"
           >
-            <Link2 className="size-3.5" />
+            <ReplayMark className="size-3.5" />
           </button>
           )}
         </div>
@@ -193,7 +193,7 @@ export function RacePanel({
               disabled={controlsDisabled}
               onChange={(e) => onStopOnFirstGreenChange(e.target.checked)}
             />
-            <Flag className="size-3.5 text-fast/80" /> Stop on first green
+            <WinnerFlag className="size-3.5 text-fast/80" /> Stop on first green
           </label>
           <label className="flex min-h-8 cursor-pointer items-center gap-2 text-[12.5px] text-slate-300 select-none">
             <input
@@ -203,7 +203,7 @@ export function RacePanel({
               disabled={controlsDisabled}
               onChange={(e) => onForceEscalationChange(e.target.checked)}
             />
-            <ChevronsUp className="size-3.5 text-closed/80" /> Also run Tier 2
+            <BoostMark className="size-3.5 text-closed/80" /> Also run Tier 2
           </label>
         </div>
       )}

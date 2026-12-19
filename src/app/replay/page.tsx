@@ -3,7 +3,7 @@
 // Read-only shareable race replay. The finished race's timed SSE events live in the URL hash
 // (`/replay#r=<deflate+base64url>`); nothing is sent to the server.
 
-import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
+import { PauseMark, PlayMark, ResetMark, SkipMark } from "@/components/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CodeView } from "@/components/ide/CodeView";
@@ -229,7 +229,7 @@ export default function ReplayPage() {
             title={playing ? "Pause" : finished ? "Replay from start" : "Play"}
             className="inline-flex h-7 items-center gap-1.5 rounded bg-fast px-2.5 text-[12px] font-semibold text-ink hover:bg-cyan-300 disabled:opacity-40"
           >
-            {playing ? <Pause className="size-3 fill-current" /> : <Play className="size-3 fill-current" />}
+            {playing ? <PauseMark className="size-3 fill-current" /> : <PlayMark className="size-3 fill-current" />}
             <span className="max-sm:hidden">{playing ? "Pause" : finished ? "Replay" : "Play"}</span>
           </button>
 
@@ -256,7 +256,7 @@ export default function ReplayPage() {
             title="Skip to result"
             className="inline-flex h-7 items-center gap-1.5 rounded border border-edge px-2.5 text-[11.5px] text-slate-300 hover:border-edge-strong hover:text-slate-100 disabled:opacity-40"
           >
-            <SkipForward className="size-3.5" />
+            <SkipMark className="size-3.5" />
             <span className="max-sm:hidden">Skip to result</span>
           </button>
           <button
@@ -267,7 +267,7 @@ export default function ReplayPage() {
             title="Restart replay"
             className="inline-flex size-7 items-center justify-center rounded border border-edge text-slate-400 hover:border-edge-strong hover:text-slate-100 disabled:opacity-40"
           >
-            <RotateCcw className="size-3.5" />
+            <ResetMark className="size-3.5" />
           </button>
 
           <Link

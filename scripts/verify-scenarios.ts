@@ -18,7 +18,7 @@ const indent = (text: string, prefix = "    │ ") =>
 
 function check(ok: boolean, label: string) {
   if (!ok) problems++;
-  console.log(`  ${ok ? "✔" : "✘ UNEXPECTED"} ${label}`);
+  console.log(`  ${ok ? "ok" : "UNEXPECTED"} ${label}`);
 }
 
 async function countSandboxDirs(): Promise<number> {
@@ -92,7 +92,7 @@ async function main() {
   const dirsAfter = await countSandboxDirs();
   check(dirsAfter === dirsBefore, `temp dirs cleaned up (tachyon-sandbox-* before=${dirsBefore}, after=${dirsAfter})`);
 
-  console.log(problems === 0 ? "\n✅ Phase 1 verified." : `\n❌ ${problems} unexpected result(s).`);
+  console.log(problems === 0 ? "\nPASS: Phase 1 verified." : `\nFAIL: ${problems} unexpected result(s).`);
   process.exit(problems === 0 ? 0 : 1);
 }
 

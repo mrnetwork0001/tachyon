@@ -4,7 +4,7 @@
 // a hamburger opens a slide-in panel with large touch rows, secondary links and a pinned
 // Launch App button. A sticky bottom "Launch App" bar appears once the hero scrolls away.
 
-import { ArrowUpRight, ChevronRight, Menu, X } from "lucide-react";
+import { ChevronMark, FailMark, MenuMark, OutMark, TachyonMark } from "@/components/icons";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -19,10 +19,7 @@ function Logo() {
   return (
     <span className="flex items-center gap-2.5">
       <span className="flex size-7 items-center justify-center rounded-md border border-fast/50 bg-fast/10">
-        <svg viewBox="0 0 24 24" className="size-4 text-fast" fill="none" stroke="currentColor" strokeWidth={2.2} aria-hidden>
-          <path d="M3 12h6M2 7h9M4 17h7" strokeLinecap="round" />
-          <path d="M13 3l8 9-8 9" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <TachyonMark className="size-4 text-fast" />
       </span>
       <span className="font-mono text-sm font-bold tracking-[0.2em] text-slate-100">TACHYON</span>
     </span>
@@ -82,7 +79,7 @@ export function MobileNav({ links, apiKeysUrl, githubUrl }: MobileNavProps) {
         aria-controls="mobile-nav"
         className="ml-auto flex size-10 items-center justify-center rounded-md border border-edge text-slate-300 active:bg-edge/60 md:hidden"
       >
-        <Menu className="size-5" />
+        <MenuMark className="size-5" />
       </button>
       {mounted &&
         createPortal(
@@ -114,7 +111,7 @@ export function MobileNav({ links, apiKeysUrl, githubUrl }: MobileNavProps) {
                     aria-label="Close menu"
                     className="flex size-10 items-center justify-center rounded-md text-slate-400 active:bg-edge/60"
                   >
-                    <X className="size-5" />
+                    <FailMark className="size-5" />
                   </button>
                 </div>
 
@@ -129,7 +126,7 @@ export function MobileNav({ links, apiKeysUrl, githubUrl }: MobileNavProps) {
                         className="flex h-14 items-center justify-between border-b border-edge/70 text-[17px] text-slate-200 active:text-fast"
                       >
                         {l.label}
-                        <ChevronRight className="size-4 text-slate-600" />
+                        <ChevronMark className="size-4 text-slate-600" />
                       </a>
                     ))}
                   </nav>
@@ -142,14 +139,14 @@ export function MobileNav({ links, apiKeysUrl, githubUrl }: MobileNavProps) {
                       onClick={close}
                       className="flex h-12 items-center justify-between border-b border-edge/50 font-mono text-[12.5px] text-slate-400 active:text-slate-100"
                     >
-                      Get a Fireworks API key <ArrowUpRight className="size-3.5 text-slate-600" />
+                      Get a Fireworks API key <OutMark className="size-3.5 text-slate-600" />
                     </a>
                     <Link
                       href="/replay"
                       onClick={close}
                       className="flex h-12 items-center justify-between border-b border-edge/50 font-mono text-[12.5px] text-slate-400 active:text-slate-100"
                     >
-                      Race replays <ChevronRight className="size-3.5 text-slate-600" />
+                      Race replays <ChevronMark className="size-3.5 text-slate-600" />
                     </Link>
                     <a
                       href={githubUrl}
@@ -158,7 +155,7 @@ export function MobileNav({ links, apiKeysUrl, githubUrl }: MobileNavProps) {
                       onClick={close}
                       className="flex h-12 items-center justify-between font-mono text-[12.5px] text-slate-400 active:text-slate-100"
                     >
-                      Source on GitHub <ArrowUpRight className="size-3.5 text-slate-600" />
+                      Source on GitHub <OutMark className="size-3.5 text-slate-600" />
                     </a>
                   </div>
                 </div>
