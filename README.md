@@ -40,7 +40,7 @@ A failing test suite is slow to fix because you try one fix at a time and only f
 
 ## Measured
 
-Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the keyless scripts in [`scripts/evidence/`](scripts/evidence/). Raw numbers: [`docs/evidence/race-live-2026-12-18.json`](docs/evidence/race-live-2026-12-18.json), [`race-live-2026-12-19-heterogeneous.json`](docs/evidence/race-live-2026-12-19-heterogeneous.json), [`verify-scenarios-2026-12-19.txt`](docs/evidence/verify-scenarios-2026-12-19.txt), [`race-smoke-2026-12-19.txt`](docs/evidence/race-smoke-2026-12-19.txt), [`check-live-localhost-2026-12-19.txt`](docs/evidence/check-live-localhost-2026-12-19.txt). **Read on 2026-12-18 and 2026-12-19.** Live runs only; the scripted-model stub is used only in `race:smoke` and is never counted here.
+Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the keyless scripts in [`scripts/evidence/`](scripts/evidence/). Raw numbers: [`docs/evidence/race-live-2026-12-18.json`](docs/evidence/race-live-2026-12-18.json), [`race-live-2026-12-19-heterogeneous.json`](docs/evidence/race-live-2026-12-19-heterogeneous.json), [`verify-scenarios-2026-12-19.txt`](docs/evidence/verify-scenarios-2026-12-19.txt), [`race-smoke-2026-12-19.txt`](docs/evidence/race-smoke-2026-12-19.txt), [`check-live-localhost-2026-12-19.txt`](docs/evidence/check-live-localhost-2026-12-19.txt), [`race-live-2026-12-19-stop-on-green.txt`](docs/evidence/race-live-2026-12-19-stop-on-green.txt), [`race-report-2026-12-19-token-bucket.md`](docs/evidence/race-report-2026-12-19-token-bucket.md). **Read on 2026-12-18 and 2026-12-19.** Live runs only; the scripted-model stub is used only in `race:smoke` and is never counted here.
 
 | What | Measured |
 |---|---|
@@ -52,6 +52,11 @@ Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the k
 | Heterogeneous run on 2026-12-19 (5 strategies on 4 models) | **16/20 lanes passed**; 4 lanes failed with HTTP 402 "account balance is running low" and are recorded as failures, not hidden. Winners still landed in **1.49 – 2.51 s** |
 | Estimated cost, token-bucket race | **$0.05** vs **$0.60** for the same tokens on one frontier run (estimate, list prices) |
 | Forced Tier 2 escalation on the Kimi K3.1 Pro fallback | **6/6 tests passed in 13.7 s** |
+| Live browser race with **Stop on first green**, 2026-12-19 (after top-up) | Winner **L1 Surgical 6/6 in 1.34 s**; **3 lanes stopped** (Structural, Defensive, Rewrite), Contrarian finished 6/6 at 1.46 s; ≈**3,284 tokens saved** (est.); est. cost **$0.0038** vs **$0.21** frontier (est.) — [report](docs/evidence/race-report-2026-12-19-token-bucket.md) |
+| **Flake check ×3** on that winning patch (browser) | **3/3 fresh sandbox runs green** — 0.17 s · 0.15 s · 0.15 s; dialog closed itself; output panel showed "patched file · re-verified, 6/6 passing" |
+| **Patch duel** L1 Surgical vs L5 Contrarian (browser) | **Both patches passed 6/6 in 0.18 s** in fresh sandboxes |
+| **Replay link** from that race (browser) | 9,817-character `/replay#r=…` link; opened and replayed: "L1 Surgical won in 1.34 s", winner diff shown |
+| Race history (browser) | 2 races kept locally with a TTGP trend (1.34 s, 1.47 s) |
 | Keyless sandbox proof (`verify:scenarios`) | **13/13 checks pass** — every shipped bug fails, every reference fix passes, infinite loop killed at 8,003 ms, keys invisible inside the sandbox, temp dirs cleaned |
 | Keyless race orchestration (`race:smoke`) | **21/21 checks pass** — winner detection, malformed output, API error, escalation, forced escalation, stop-on-first-green |
 | Live HTTP checks, local instance | **7/7 pass** — pages 200, 4 scenarios listed, sandbox PASS on correct code (1/1, tsx, 109 ms), FAIL on wrong code (0/1, 119 ms) |
@@ -101,7 +106,7 @@ Indie track criteria as published on the event page: **Nexus usage (required), o
 | ✅ Five lanes on four Fireworks ultra-fast open-weight models, streaming | Live |
 | ✅ Real sandbox verdicts (`node:test` via tsx, 8 s kill, cleanup) | Live; 20/20 lanes passed on 2026-12-18 |
 | ✅ Tier 2 escalation with failed diffs and real traces | Live; tested on the Kimi fallback (6/6) |
-| ✅ Stop on first green, flake check ×3, cost meter, race report, replay link, patch duel, history | Built and typechecked; scripted/API checks pass. Live-race UI click-through pending a Fireworks balance top-up |
+| ✅ Stop on first green, flake check ×3, cost meter, race report, replay link, patch duel, history | **Verified live in the browser on 2026-12-19** with a real race (see [Measured](#measured) and the screenshots below) |
 | ✅ Custom bug tab, baseline preview, apply & re-verify | Live |
 | ✅ CI: typecheck, lint, build, keyless sandbox proof | Green on `main` (run 50490071465) |
 | ✅ Custom icon set, favicon, editorial landing, phone layout | Done |
@@ -133,6 +138,22 @@ A failing test tells you something is wrong, not how to fix it. Asking one model
 ![Tachyon on a phone](docs/images/app-mobile-race.png)
 
 *The same workspace on a phone: bottom tabs (Bugs, Code, Race, Output), with the race options moved into the Race tab.*
+
+![Live race winner with stop on first green](docs/images/app-winner.png)
+
+*A real race on 2026-12-19 with Stop on first green: L1 Surgical wins in 1.34 s, three lanes are stopped, the cost strip and history update.*
+
+![Flake check 3/3](docs/images/app-flake-check.png)
+
+*Apply & Re-verify ×3 on the winning patch: 3/3 fresh sandbox runs green (0.17 s · 0.15 s · 0.15 s).*
+
+![Patch duel](docs/images/app-duel.png)
+
+*Patch duel: any two lanes' patches run side by side against the same tests in fresh sandboxes.*
+
+![Recorded race replay](docs/images/app-replay.png)
+
+*The replay link from that race, opened in `/replay`: the real event stream replays and the winner's diff is shown.*
 
 ## What runs live
 

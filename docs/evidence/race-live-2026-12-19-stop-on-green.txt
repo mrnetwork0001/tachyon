@@ -1,0 +1,7 @@
+  race:start   baseline 1/6 in 139ms, 5 lanes: surgical→deepseek-v4p1-flash-1214-ultrafast, structural→kimi-k3p1-pro-ultrafast, defensive→deepseek-v4p1-flash-1017-ultrafast, rewrite→glm-5p3-fast, contrarian→deepseek-v4p1-flash-1214-ultrafast
+  lane:result  surgical   PASS 6/6 test 142ms total 1529ms  [WINNER]
+  lane:result  structural STOPPED 0/0 test 0ms total 1530ms
+  lane:result  defensive  STOPPED 0/0 test 0ms total 1530ms
+  lane:result  rewrite    STOPPED 0/0 test 0ms total 1530ms
+  lane:result  contrarian PASS 6/6 test 130ms total 1558ms
+  race:complete winner=surgical ttgp=1529ms agg=1708 tok/s seq=7677ms par=1558ms speedup=4.9× cost≈$0.0052 frontier≈$0.26 stopped=3 saved≈3540 tok
