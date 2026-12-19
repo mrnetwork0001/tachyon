@@ -4,6 +4,7 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-serif: var(--font-instrument-serif), "Iowan Old Style", Palatino, Georgia, serif;
 }
 
 /* Tachyon mission-control palette (CLAUDE.md §5). */
@@ -90,4 +91,114 @@ textarea {
 @keyframes lane-result {
   0%, 50% { opacity: 0; transform: scale(0.9); }
   60%, 100% { opacity: 1; transform: scale(1); }
+}
+
+/* ── Landing effects (adapted from the Truvian landing: reveal, masks, stamps, sway) ──
+   Hidden-before-reveal is scoped to html.js-reveal, added only when JS runs and the visitor
+   allows motion. Without JS or with reduced motion everything is visible and still. */
+html.js-reveal [data-reveal] { opacity: 0; transform: translate3d(0, 16px, 0); }
+html.js-reveal [data-reveal].in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s ease calc(var(--i, 0) * 70ms),
+    transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * 70ms);
+}
+/* section label: types in, then its hairline draws left to right */
+html.js-reveal [data-secno] { clip-path: inset(0 100% 0 0); }
+html.js-reveal .in [data-secno] { clip-path: inset(0 0 0 0); transition: clip-path 0.7s steps(22, end); }
+html.js-reveal .sec-line { transform: scaleX(0); transform-origin: left; }
+html.js-reveal .in .sec-line { transform: scaleX(1); transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s; }
+/* headlines: each word rises out of its own line mask, staggered */
+html.js-reveal .rw { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.14em; margin-bottom: -0.14em; }
+html.js-reveal .rw > span { display: inline-block; transform: translate3d(0, 105%, 0); }
+html.js-reveal .in .rw > span { transform: none; transition: transform 0.8s cubic-bezier(0.16, 0.84, 0.24, 1) calc(var(--w, 0) * 45ms); }
+/* cards: hover lift with a cyan edge (the reveal transition hands over to the hover one once in) */
+.t-card { transition: background 0.2s, transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s; }
+.t-card:hover {
+  transform: translate3d(0, -3px, 0);
+  box-shadow: inset 0 0 0 1px var(--color-fast), 0 18px 30px -24px rgba(0, 0, 0, 0.9);
+  z-index: 2;
+}
+html.js-reveal .t-card.in { transition: opacity 0.6s ease calc(var(--i, 0) * 70ms), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i, 0) * 70ms); }
+html.js-reveal .t-card.in:hover { transform: translate3d(0, -3px, 0); transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s, background 0.2s; }
+/* nav links: an underline that grows from the left */
+.nav-link { position: relative; }
+.nav-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 1px; background: var(--color-fast); transform: scaleX(0); transform-origin: left; transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.nav-link:hover::after, .nav-link:focus-visible::after { transform: scaleX(1); }
+/* the race log floats on a 9 s sway with a shadow drifting under it */
+.memo-float { position: relative; animation: memo-sway 9s ease-in-out infinite; transform-origin: 50% 60%; }
+.memo-float::after {
+  content: ""; position: absolute; z-index: -1; left: 6%; right: 6%; bottom: -26px; height: 42px;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(0, 0, 0, 0.9), transparent 72%);
+  animation: memo-sway-shadow 9s ease-in-out infinite;
+}
+@keyframes memo-sway {
+  0%, 100% { transform: translate3d(0, -5px, 0) rotate(-1.2deg); }
+  50% { transform: translate3d(0, 5px, 0) rotate(-0.2deg); }
+}
+@keyframes memo-sway-shadow {
+  0%, 100% { transform: translate3d(-10px, 5px, 0) scale(0.9, 1); opacity: 0.9; }
+  50% { transform: translate3d(10px, -4px, 0) scale(1.04, 0.8); opacity: 0.55; }
+}
+/* a verification hairline sweeps down the race log continuously */
+.race-scan { position: absolute; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; border-radius: inherit; }
+.race-scan::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 100%;
+  background: linear-gradient(to bottom, transparent calc(100% - 44px), rgba(34, 211, 238, 0.08) calc(100% - 4px), rgba(34, 211, 238, 0.75) calc(100% - 1px), transparent 100%);
+  transform: translate3d(0, -100%, 0);
+  animation: race-sweep 4.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes race-sweep {
+  0% { transform: translate3d(0, -100%, 0); opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translate3d(0, 0, 0); opacity: 0; }
+}
+/* verdict stamps press in, slightly tilted, like a stamp on a receipt */
+.stamp { transform: rotate(-2.5deg); }
+@keyframes stamp-thunk {
+  0% { transform: scale(1.22) rotate(-9deg); opacity: 0; }
+  60% { transform: scale(0.96) rotate(-1.5deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-2.5deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-card:hover { transform: none; }
+  .memo-float, .memo-float::after, .race-scan::before { animation: none; }
+  .race-scan { display: none; }
+}
+
+/* ── Footer (adapted from the Truvian landing: brand column + link columns) ── */
+.site-foot { border-top: 1px solid var(--color-edge); padding: 64px 0 44px; background: var(--color-ink); }
+.foot-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
+.foot-grid > * { min-width: 0; }
+.foot-desc { margin: 1.1rem 0 1.2rem; max-width: 26rem; font-size: 0.86rem; line-height: 1.6; color: #64748b; }
+.foot-social { display: flex; gap: 1rem; }
+.foot-social a { color: #64748b; line-height: 0; transition: color 0.15s; }
+.foot-social a:hover, .foot-social a:focus-visible { color: #e2e8f0; }
+.foot-social svg { width: 20px; height: 20px; fill: currentColor; }
+.foot-col h4 { margin: 0 0 1rem; font-family: var(--font-jetbrains-mono), ui-monospace, monospace; font-size: 0.68rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-fast); }
+.foot-col ul { list-style: none; margin: 0; padding: 0; }
+.foot-col li { margin: 0 0 0.6rem; }
+.foot-col a {
+  color: #94a3b8; text-decoration: none; font-size: 0.88rem; padding-bottom: 2px;
+  background: linear-gradient(var(--color-fast), var(--color-fast)) 0 100% / 0 1px no-repeat;
+  transition: background-size 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), color 0.15s;
+}
+.foot-col a:hover, .foot-col a:focus-visible { color: #f1f5f9; background-size: 100% 1px; }
+.foot-bottom {
+  margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--color-edge);
+  display: flex; flex-wrap: wrap; gap: 0.6rem 1.5rem; justify-content: space-between;
+  font-family: var(--font-jetbrains-mono), ui-monospace, monospace; font-size: 11px; color: #64748b;
+}
+@media (max-width: 1080px) {
+  .foot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .foot-brand-col { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .site-foot { padding: 48px 0 36px; }
+  .foot-grid { column-gap: 1.2rem; row-gap: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foot-col a { transition: none; }
 }

@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, JetBrains_Mono } from "next/font/google";
+import { Geist, Instrument_Serif, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subsets: ["latin"] });
+const instrumentSerif = Instrument_Serif({ variable: "--font-instrument-serif", subsets: ["latin"], weight: "400", style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
   title: "Tachyon — Live Speculative Patch Racer",
   description:
-    "5 parallel AI patches race against a real test sandbox on Fireworks ultra-fast open models; the first verified green patch wins, with closed-model escalation.",
+    "Five speculative patches race on four Fireworks ultra-fast open-weight models; every patch is tested in a real sandbox and the first verified green one wins, with closed-model escalation if all five fail.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body className={`${geistSans.variable} ${jetbrainsMono.variable} min-h-screen antialiased`}>{children}</body>
+      <body className={`${geistSans.variable} ${jetbrainsMono.variable} ${instrumentSerif.variable} min-h-screen antialiased`}>{children}</body>
     </html>
   );
 }
