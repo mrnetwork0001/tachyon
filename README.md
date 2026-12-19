@@ -1,34 +1,190 @@
 # Tachyon — Live Speculative Patch Racer
 
-**5 parallel AI patches race against a real test sandbox. The first verified green patch wins.**
+[![Fireworks Ultra-fast Buildathon · Indie track](https://img.shields.io/badge/Fireworks%20Ultra--fast%20Buildathon-Indie%20track-22D3EE)](https://ultra-fast-buildathon.fireworks.ai/)
+[![CI](https://github.com/mrnetwork0001/tachyon/actions/workflows/ci.yml/badge.svg)](https://github.com/mrnetwork0001/tachyon/actions/workflows/ci.yml)
+[![Keyless checks 34/34](https://img.shields.io/badge/keyless%20checks-34%2F34%20pass-10B981)](#check-it-yourself-in-90-seconds)
+[![Lanes passed 20/20](https://img.shields.io/badge/lanes%20passed-20%2F20%20real%20sandbox%20verdicts-10B981)](#measured)
+[![First green patch 1.29 s](https://img.shields.io/badge/first%20green%20patch-1.29%20s%20fastest-22D3EE)](#measured)
+[![Sandbox 8 s SIGKILL](https://img.shields.io/badge/sandbox-8%20s%20SIGKILL-F59E0B)](#sandbox-safety)
+[![Live on Vercel](https://img.shields.io/badge/live-tachyon--xi.vercel.app-1E2538)](https://tachyon-xi.vercel.app)
 
-When a test suite fails, Tachyon sends the failing code, the tests, and the real failure output to **5 parallel lanes** spread across **4 Fireworks ultra-fast open-weight models**. Each lane follows a different debugging strategy. Every candidate patch runs against the real test suite in an isolated sandbox. The first one that passes wins, and you can review and apply it with one click.
+**Tachyon races five speculative patches on four Fireworks ultra-fast open-weight models against a real test sandbox, and the first one that actually passes wins — in 1.29 s on the fastest measured bug.**
 
-If all 5 fast lanes fail, Tachyon escalates to **Tier 2**. A closed frontier model (Claude or GPT) receives all 5 failed diffs and their real sandbox traces and writes a deeper fix. That patch is verified in the sandbox too.
+A failing test suite is slow to fix because you try one fix at a time and only find out it is wrong after you run the tests. On 2026-12-18, across four real TypeScript bugs, Tachyon ran 20 lane attempts and **20 of 20 produced a patch that passed the real test suite**; the first verified green patch landed between **1.29 s and 3.36 s** ([evidence](docs/evidence/race-live-2026-12-18.json)). Every `PASSED` / `FAILED` badge comes from executing the tests with `node:test` in a fresh isolated sandbox. Nothing is simulated in the app.
 
-Every `PASSED` / `FAILED` badge comes from actually running the tests. Nothing is simulated.
+> **What it means for the developer.** You paste a failing module and its test file (or pick one of the four shipped bugs) and press **Run race**. Five lanes — Surgical, Structural, Defensive, Rewrite, Contrarian — each write a complete fix on their own Fireworks model. Each patch is written to a fresh temp directory and run against the real suite with an 8-second kill switch. The first patch that passes is flagged **winner**; you open its diff, press **Apply & Re-verify ×3**, and Tachyon runs the patched file in three more fresh sandboxes to prove the fix is stable, not lucky. If all five fail, every failed diff and its real sandbox trace go to Tier 2 escalation. You end up with a verified patch and the test output that proves it.
+
+## Links
+
+**Source code** (this repo) · **Try it locally in 2 minutes** ([Setup](#run-it-yourself)) · **Check every number** ([90-second checks](#check-it-yourself-in-90-seconds)) · **For judges** ([mapped to the criteria](#for-the-judges)) · **Live deployment:** https://tachyon-xi.vercel.app
+
+| | |
+|---|---|
+| **Use it now** | `npm install && npm run dev` → http://localhost:3000/app (or the live deployment above) |
+| **For judges** | [For the judges](#for-the-judges) · [Measured](#measured) · [What is real and what is not](#what-is-real-and-what-is-not) |
+| **Check every number** | [Check it yourself in 90 seconds](#check-it-yourself-in-90-seconds) · [`docs/evidence/`](docs/evidence/) |
+| **Built for** | Fireworks Ultra-fast Buildathon · Indie track · Nexus Auto, open-weights only |
+| **Demo video** | Recorded with a human speaker and linked on the submission dashboard (the rules prohibit AI voiceovers, so no synthetic narration is included here) |
+
+![Tachyon landing page](docs/images/landing.png)
+
+## What only Tachyon does
+
+- **Five debugging strategies race on four different Fireworks models at once.** Surgical on DeepSeek V4.1 Flash 1214, Structural on Kimi K3.1 Pro, Defensive on DeepSeek V4.1 Flash 1017, Rewrite on GLM 5.3 Flash, Contrarian on DeepSeek V4.1 Flash 1214 ([`DEFAULT_LANE_MODELS`](src/lib/lanes.ts)). **(5 strategies, 4 models, 20/20 lanes passed in the 2026-12-18 run)**
+- **The test suite decides, not a model's opinion.** Each lane's full-file patch is written to a unique temp directory and executed with the real `node:test` suite; only exit 0 with zero failures counts as a pass ([`runSandbox`](src/lib/sandbox.ts)). **(20 real sandbox verdicts in the live run; 13/13 keyless sandbox proofs pass)**
+- **Stop on first green.** The moment one patch passes, lanes that are still streaming are aborted, so you stop paying for lanes you no longer need. **(Scripted test: 4 slower lanes stopped, ≈612 tokens saved estimate; real abort path in [`runRace`](src/lib/racer.ts))**
+- **A flake check before you trust a patch.** *Apply & Re-verify ×3* runs the patched file in three fresh sandboxes and reports 3/3 with each run's time; a lucky pass is shown as flaky, not green. **(3/3 fresh runs on the rate-limiter fix, 187 / 132 / 129 ms)**
+- **Escalation carries the real evidence.** When all five fail, Tier 2 receives every failed diff and its real sandbox output, and its patch is verified in the sandbox too ([`escalationPrompt`](src/lib/racer.ts), [`resolveEscalation`](src/lib/escalation.ts)). **(Forced escalation on the Kimi fallback: 6/6 tests, 13.7 s)**
+- **The whole race fits in a link.** `/replay#r=…` compresses the recorded event stream into the URL fragment — nothing is uploaded — and replays the race event by event ([`encodeReplay`](src/lib/replay.ts)). **(103 KB of test events → ~3 KB link code)**
+- **Cost, report, duel, history.** Provider token counts priced at Fireworks list prices next to one frontier run; a one-click Markdown report; any two patches run side by side in fresh sandboxes; finished races kept in the browser with a TTGP trend. **(token-bucket: est. $0.05 vs $0.60 on one frontier run, 2026-12-19)**
+
+## Measured
+
+Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the keyless scripts in [`scripts/evidence/`](scripts/evidence/). Raw numbers: [`docs/evidence/race-live-2026-12-18.json`](docs/evidence/race-live-2026-12-18.json), [`race-live-2026-12-19-heterogeneous.json`](docs/evidence/race-live-2026-12-19-heterogeneous.json), [`verify-scenarios-2026-12-19.txt`](docs/evidence/verify-scenarios-2026-12-19.txt), [`race-smoke-2026-12-19.txt`](docs/evidence/race-smoke-2026-12-19.txt), [`check-live-localhost-2026-12-19.txt`](docs/evidence/check-live-localhost-2026-12-19.txt). **Read on 2026-12-18 and 2026-12-19.** Live runs only; the scripted-model stub is used only in `race:smoke` and is never counted here.
+
+| What | Measured |
+|---|---|
+| Live races on 2026-12-18 (all lanes on DeepSeek V4.1 Flash 1214 ultrafast) | **4 races · 20 lanes · 20/20 patches passed the real suite** |
+| First green patch (TTGP), per bug | **1.29 s** token-bucket · **3.36 s** ledger · **1.88 s** LRU cache · **1.47 s** DAG scheduler |
+| Aggregate speed across lanes | **2,389 – 4,135 tok/s** |
+| Speedup vs sequential (estimate) | **2.5× – 4.4×** (sum of lane times ÷ measured parallel wall time) |
+| Baseline before racing | token-bucket 1/6 · ledger 0/5 · LRU 1/5 · DAG 2/5 tests passing |
+| Heterogeneous run on 2026-12-19 (5 strategies on 4 models) | **16/20 lanes passed**; 4 lanes failed with HTTP 402 "account balance is running low" and are recorded as failures, not hidden. Winners still landed in **1.49 – 2.51 s** |
+| Estimated cost, token-bucket race | **$0.05** vs **$0.60** for the same tokens on one frontier run (estimate, list prices) |
+| Forced Tier 2 escalation on the Kimi K3.1 Pro fallback | **6/6 tests passed in 13.7 s** |
+| Keyless sandbox proof (`verify:scenarios`) | **13/13 checks pass** — every shipped bug fails, every reference fix passes, infinite loop killed at 8,003 ms, keys invisible inside the sandbox, temp dirs cleaned |
+| Keyless race orchestration (`race:smoke`) | **21/21 checks pass** — winner detection, malformed output, API error, escalation, forced escalation, stop-on-first-green |
+| Live HTTP checks, local instance | **7/7 pass** — pages 200, 4 scenarios listed, sandbox PASS on correct code (1/1, tsx, 109 ms), FAIL on wrong code (0/1, 119 ms) |
+
+What is **measured**: lane durations, token counts (provider `usage`), aggregate tok/s, TTGP, and every PASS/FAIL. What is an **estimate** (labelled "(est.)" everywhere): sequential time, speedup, USD cost, frontier comparison, tokens saved by stop-on-first-green.
+
+## Every Fireworks feature it uses
+
+| Fireworks feature | What Tachyon does with it | Where in the code |
+|---|---|---|
+| Streaming chat completions (OpenAI-compatible SSE) | Five lanes stream tokens live; each chunk updates tok/s and the UI | `streamOpenAICompatible`, `streamFireworks` in [`fireworks.ts`](src/lib/fireworks.ts) |
+| `stream_options.include_usage` | Provider's exact prompt, completion and cached token counts replace the live chunk count at stream end | `TokenMeter` in [`fireworks.ts`](src/lib/fireworks.ts) |
+| `reasoning_effort` | Lane reasoning is capped at `low` so thinking models emit the patch instead of spending the budget thinking | `laneReasoningEffort` in [`racer.ts`](src/lib/racer.ts) |
+| Ultra-fast router models | Four open-weight routers: DeepSeek V4.1 Flash 1214 / 1017, Kimi K3.1 Pro, GLM 5.3 Flash | `DEFAULT_LANE_MODELS`, `laneModelsFromEnv` in [`lanes.ts`](src/lib/lanes.ts) |
+| Prompt-cache accounting (`prompt_tokens_details.cached_tokens`) | Cached input tokens priced separately in the cost estimate | `modelCostUsd`, `costUsd` in [`pricing.ts`](src/lib/pricing.ts) |
+| Fireworks fallback for Tier 2 | When no closed-model key is set, Kimi K3.1 Pro receives the failed lanes and its patch is re-verified | `resolveEscalation`, `describeEscalation` in [`escalation.ts`](src/lib/escalation.ts) |
+| Fireworks API key handling | Key read server-side only; never passed into the sandbox environment | `getFireworksConfig`, `readApiKey` in [`fireworks.ts`](src/lib/fireworks.ts) |
+| Fireworks Nexus (build time) | Claude Code routed through Nexus Auto (open weights) for the Nexus-routed part of the build — see [AI assistance disclosure](#ai-assistance-disclosure) | Session evidence: Nexus Analytics → Usage and Savings screenshots in the private submission |
+
+## Check it yourself in 90 seconds
+
+1. **Run the real thing.** Open http://localhost:3001/app (or the live URL), pick a bug, press **Run race**. Five lanes stream; each goes to the sandbox; the first green one is flagged winner. No sign-up.
+2. **Re-run the sandbox proof with no keys.** `node scripts/evidence/verify.mjs` — needs Node 22+ and `npm ci`, no API keys. It re-executes `verify:scenarios` and `race:smoke` and prints `13 checks passed` and `21 checks passed`.
+3. **Re-run the live HTTP checks with no keys.** `node scripts/evidence/check-live.mjs https://tachyon-xi.vercel.app` — checks the pages, the scenario list, and posts a correct and a wrong patch to `/api/verify` to see the real sandbox return PASS and FAIL.
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint, the production build, `verify:scenarios` and `race:smoke` on every push.
+
+## For the judges
+
+Indie track criteria as published on the event page: **Nexus usage (required), originality, ambition, works end to end.** The kickoff slides add the Indie weights: user value 40, technical execution 30, presentation and demo 25, documentation 5.
+
+| Judged on | Where to see it |
+|---|---|
+| **Nexus usage** (required) | [AI assistance disclosure](#ai-assistance-disclosure) says exactly what ran through Nexus Auto; the private submission carries the account ID `mrnetwork0001-nymx42`, the Usage and Savings screenshots, and the note on the Nexus-routed tasks |
+| **Originality** | [What only Tachyon does](#what-only-tachyon-does): strategies × models racing, real-execution verdicts, stop on first green, flake check ×3, replay-in-a-link |
+| **Ambition** | [How it works](#how-it-works) and [The five lanes](#the-five-lanes): parallel streaming, per-patch sandboxing, evidence-carrying escalation, cost accounting |
+| **Works end to end** | [Measured](#measured), [Check it yourself in 90 seconds](#check-it-yourself-in-90-seconds), and the live app |
+| **User value (40)** | The [hook](#tachyon--live-speculative-patch-racer) and the developer scenario above; four real failing TypeScript bugs ship in the app |
+| **Technical execution (30)** | [Measured](#measured) table, [Fireworks feature table](#every-fireworks-feature-it-uses), [Sandbox safety](#sandbox-safety), CI green |
+| **Presentation and demo (25)** | Landing page at `/`, the workspace at `/app` ([screenshots](#what-it-does)), the demo video on the submission dashboard |
+| **Documentation (5)** | This README, [Limits a judge should know](#limits-a-judge-should-know), [What is real and what is not](#what-is-real-and-what-is-not), [`docs/evidence/`](docs/evidence/) |
+
+## Status
+
+| | |
+|---|---|
+| ✅ Five lanes on four Fireworks ultra-fast open-weight models, streaming | Live |
+| ✅ Real sandbox verdicts (`node:test` via tsx, 8 s kill, cleanup) | Live; 20/20 lanes passed on 2026-12-18 |
+| ✅ Tier 2 escalation with failed diffs and real traces | Live; tested on the Kimi fallback (6/6) |
+| ✅ Stop on first green, flake check ×3, cost meter, race report, replay link, patch duel, history | Built and typechecked; scripted/API checks pass. Live-race UI click-through pending a Fireworks balance top-up |
+| ✅ Custom bug tab, baseline preview, apply & re-verify | Live |
+| ✅ CI: typecheck, lint, build, keyless sandbox proof | Green on `main` (run 50490071465) |
+| ✅ Custom icon set, favicon, editorial landing, phone layout | Done |
+| ⏳ Demo video with a human speaker | To be recorded and linked on the submission dashboard |
+| ⏳ Final redeploy of the hosted URL | The live URL currently serves an earlier build without `/replay`; the owner redeploys manually |
+
+## Traction
+
+None yet outside the build. Tachyon is a solo Indie-track entry; the only users so far are the builder and the automated test runs above. No waitlist, no external users, no revenue is claimed.
+
+## The problem
+
+A failing test tells you something is wrong, not how to fix it. Asking one model for a fix gives you one guess, and you only learn whether it works by running the tests yourself. The four shipped bugs are real examples of the kind of failure that wastes an afternoon: a TOCTOU race under `Promise.all` bursts, IEEE-754 penny loss in a multi-currency ledger, a cache stampede with poisoned failures, and a DAG scheduler that loses priority order and misses cycles. Each one ships with a test suite that fails on the shipped code.
+
+## What it does
+
+| You do | Tachyon does |
+|---|---|
+| Pick a bug or paste your own module and `node:test` suite | Runs the suite once for real to capture the baseline failure |
+| Press **Run race** (⌘↵) | Launches five lanes on four models; each streams a complete fixed file with a `// HYPOTHESIS:` line |
+| Watch | Every finished patch goes to its own temp directory and runs the real tests; the first pass is flagged winner |
+| Press **Review & apply** | Shows a unified or side-by-side diff; **Apply & Re-verify ×3** writes the patch and runs three fresh sandboxes |
+| Do nothing more | A Markdown report, a shareable replay link, a cost estimate, a duel of any two patches and a browser history are one click away |
+
+![Tachyon workspace](docs/images/app-workspace.png)
+
+*The workspace at `/app`: bug sidebar, source and test tabs, live sandbox output, and the race panel with each lane's model and strategy.*
+
+![Tachyon on a phone](docs/images/app-mobile-race.png)
+
+*The same workspace on a phone: bottom tabs (Bugs, Code, Race, Output), with the race options moved into the Race tab.*
+
+## What runs live
+
+- **Local:** `npm run dev` → Next.js 15.5.31 on Node 26.5 (CI uses Node 24). Four bugs, five lanes, sandbox, escalation, all features.
+- **Hosted:** https://tachyon-xi.vercel.app — the same app on Vercel's Node runtime; the sandbox runs there through tsx (checked: PASS 1/1 in 401 ms, FAIL 0/1 in 277 ms on 2026-12-19). That check read 6/7 because the hosted build predates `/replay` and the Fireworks key was added after it was built; the owner redeploys manually.
+- **Models:** `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast`, `…-1017-ultrafast`, `kimi-k3p1-pro-ultrafast`, `glm-5p3-fast`; escalation fallback `kimi-k3p1-pro-ultrafast`; optional Claude via `ANTHROPIC_API_KEY`.
+- **No database, no accounts.** Race history lives in the browser; replay links carry the race in the URL fragment.
+
+## What is real and what is not
+
+| Part | Real or not |
+|---|---|
+| Lane generation | **Real** Fireworks streaming calls |
+| PASS / FAIL verdicts | **Real** `node:test` runs in fresh temp directories |
+| Tokens, tok/s, TTGP | **Real**; token counts are the provider's `usage` once each stream ends (live tok/s counts chunks until then) |
+| Stop on first green | **Real** abort of streaming lanes; "tokens saved" is an **estimate** |
+| Cost, frontier comparison, speedup, sequential time | **Estimates** computed from real token counts and measured durations; labelled "(est.)" |
+| Tier 2 with no closed key | **Real** call, to a Fireworks open-weight fallback (Kimi K3.1 Pro), clearly labelled as a fallback |
+| Landing race log | **Illustrative** looping animation of a sample race; the measured strip beside it is real, dated data |
+| `race:smoke` | Uses **scripted** model output on purpose (it is a test); never used by the app |
+| Measured numbers on the landing page | Real results from the 2026-12-18 run, not live counters |
+
+## Where trust sits
+
+- The Fireworks key stays on the server. The sandbox process gets a minimal environment (`PATH`, `HOME`, `TMPDIR`, `NODE_ENV`) and never sees API keys ([`sandboxEnv`](src/lib/sandbox.ts)).
+- Candidate code runs with `shell: false`, in its own process group, killed after 8 seconds; only `solution.ts` and `solution.test.ts` are ever written.
+- The browser never talks to Fireworks directly; it talks to `/api/race` and `/api/verify`, which are rate-limited per IP (best effort, in memory).
+- Nothing is uploaded: replay links are compressed into the URL fragment, history stays in `localStorage`.
 
 ## How it works
 
 ```text
- Browser (editor-style workspace at /app)        Next.js server (Node runtime)
- ─────────────────────────────────────────       ─────────────────────────────────────────────
- Run race ──POST /api/race─────────────────────▶  runRace()
-                                                   ├─ sandbox: run ORIGINAL code → real baseline failure
-   ◀── SSE: race:start (baseline + 5 lanes) ──────┤
-                                                   ├─ 5 lanes in parallel on Fireworks (OpenAI-compatible stream)
-   ◀── SSE: lane:token  (live tokens, tok/s) ─────┤    Surgical · Structural · Defensive · Rewrite · Contrarian
-                                                   │    each returns the FULL fixed file + "// HYPOTHESIS:"
-   ◀── SSE: lane:testing (code + diff) ───────────┤
-                                                   ├─ sandbox per lane: /tmp/tachyon-sandbox-*/solution{,.test}.ts
-   ◀── SSE: lane:result (PASS/FAIL, isWinner) ────┤    tsx --test · shell:false · 8s SIGKILL · rm -rf in finally
-                                                   │
-                                                   ├─ no lane passed? → Tier 2 escalation
-   ◀── SSE: escalation:start/token/result ────────┤    Claude (Anthropic SDK) → OpenAI → Fireworks fallback
-                                                   │    gets all 5 failed diffs + real traces; patch re-verified in sandbox
-   ◀── SSE: race:complete (TTGP, speedup) ────────┘
- Review & apply ──POST /api/verify─────────────────▶ fresh sandbox run of the patched file
+ Browser (workspace at /app)                     Next.js server (Node runtime)
+ ───────────────────────────                     ─────────────────────────────────────────────
+ Run race ──POST /api/race──────────────────────▶  runRace()
+                                                    ├─ sandbox: run ORIGINAL code → real baseline failure
+   ◀── SSE: race:start (baseline + 5 lanes) ───────┤
+                                                    ├─ 5 lanes in parallel on Fireworks (OpenAI-compatible stream)
+   ◀── SSE: lane:token  (live tokens, tok/s) ──────┤    Surgical · Structural · Defensive · Rewrite · Contrarian
+                                                    │    each returns the FULL fixed file + "// HYPOTHESIS:"
+   ◀── SSE: lane:testing (code + diff) ────────────┤
+                                                    ├─ sandbox per lane: /tmp/tachyon-sandbox-*/solution{,.test}.ts
+   ◀── SSE: lane:result (PASS/FAIL, isWinner) ─────┤    tsx --test · shell:false · 8s SIGKILL · rm -rf in finally
+                                                    │
+                                                    ├─ no lane passed? → Tier 2 escalation
+   ◀── SSE: escalation:start/token/result ─────────┤    Claude (Anthropic SDK) → OpenAI → Fireworks fallback
+                                                    │    gets all 5 failed diffs + real traces; patch re-verified in sandbox
+   ◀── SSE: race:complete (TTGP, speedup, cost) ───┘
+ Review & apply ──POST /api/verify {runs: 3}────────▶ three fresh sandbox runs of the patched file
 ```
+
+## The five lanes
 
 | Lane | Strategy | Model (default) | Temp |
 |---|---|---|---|
@@ -38,47 +194,32 @@ Every `PASSED` / `FAILED` badge comes from actually running the tests. Nothing i
 | Rewrite | Reimplements the logic from first principles | GLM 5.3 Flash (fast) | 0.6 |
 | Contrarian | Distrusts the obvious trace; side effects, off-by-ones | DeepSeek V4.1 Flash 1214 (ultra-fast) | 0.7 |
 
-Override any lane with `FIREWORKS_LANE_MODELS="surgical=<model id>,rewrite=<model id>"`.
+Override any lane with `FIREWORKS_LANE_MODELS="surgical=<model id>,rewrite=<model id>"`. The 2026-12-18 measured table was recorded before per-lane models existed (all lanes on DeepSeek V4.1 Flash 1214 ultrafast); the 2026-12-19 run is the heterogeneous one.
 
 ## Features
 
 - **5 strategies × 4 models.** Each lane pairs a debugging strategy with a different Fireworks open-weight model; the race panel shows the model on every lane.
-- **Stop on first green.** Optional: the moment one patch passes the real tests, lanes still writing are cancelled. The panel shows how many lanes stopped and an estimate of the tokens saved.
-- **Flake check.** *Apply & Re-verify ×3* runs the patched file in three fresh sandboxes and reports 3/3 (or which run failed), so a lucky pass is not mistaken for a fix.
-- **Cost meter (estimate).** Prompt and completion tokens from the provider's usage data are priced at Fireworks list prices and compared with the same tokens on one frontier-model run.
-- **Race report.** One click downloads a Markdown report: baseline output, every lane's model, hypothesis, timings, test result, diff, and the measured vs estimated figures.
-- **Shareable replay.** Copies a `/replay#r=…` link. The whole race is compressed into the link itself (nothing is uploaded), and anyone opening it watches the race replay event by event, then the diffs.
-- **Patch duel.** Pick any two lanes' patches and run both against the same tests in fresh sandboxes, side by side.
-- **Race history.** Finished races are kept in the browser with a TTGP trend line.
-- **Rate limits.** Per-IP limits on `/api/race` (10 races / 10 min) and `/api/verify` (240 runs / min) protect a public deployment's credits. Set `RATE_LIMIT_DISABLED=1` locally to turn them off.
+- **Stop on first green.** Optional: the moment one patch passes, lanes still writing are cancelled; the panel shows lanes stopped and estimated tokens saved.
+- **Flake check.** *Apply & Re-verify ×3* runs the patched file in three fresh sandboxes and reports 3/3, or which run failed.
+- **Cost meter (estimate).** Provider prompt and completion tokens priced at Fireworks list prices, next to the same tokens on one frontier run.
+- **Race report.** One click downloads a Markdown report: baseline output, every lane's model, hypothesis, timings, test result, diff, measured vs estimated.
+- **Shareable replay.** Copies a `/replay#r=…` link with the whole race compressed into the link; nothing is uploaded.
+- **Patch duel.** Pick any two patches and run both against the same tests in fresh sandboxes, side by side.
+- **Race history.** Finished races stay in the browser with a TTGP trend line.
+- **Rate limits.** Per-IP limits on `/api/race` (10 races / 10 min) and `/api/verify` (240 runs / min). `RATE_LIMIT_DISABLED=1` turns them off locally.
 
-### Telemetry: measured vs estimated
+## Preloaded scenarios
 
-| Figure | How it is computed | Status |
-|---|---|---|
-| Lane duration | Wall time from lane launch to that lane's sandbox verdict (generation + test run) | **Measured** |
-| Live tok/s | Sum of the streaming lanes' decode speed, updated as tokens arrive | **Measured** |
-| Aggregate tok/s | Total tokens across all lanes ÷ the longest lane's generation time. Token counts are the provider's exact `usage` counts once a stream ends | **Measured** |
-| TTGP (Time to First Green Patch) | From lane launch to the first lane whose patch passes the real tests | **Measured** |
-| Sequential time | Sum of every lane's own duration (`generation + test`) | **Estimate** of running the same 5 lanes one after another |
-| Speedup | Sequential estimate ÷ parallel wall time | **Estimate**, derived from the two rows above. Shown as "vs sequential (est.)" |
-| Cost / frontier comparison | Provider token counts × Fireworks list prices (Dec 2026) vs the same tokens at frontier list prices | **Estimate**, not an invoice |
-| Tokens saved by stop-on-first-green | Average tokens of finished lanes × lanes stopped | **Estimate** |
+Each scenario is a realistic module of about 60–90 lines with 5–6 tests, and each fails out of the box.
 
-## Measured results
+| Scenario | What breaks |
+|---|---|
+| Async token-bucket rate limiter | TOCTOU race under `Promise.all` bursts, stale refill timestamp, no capacity cap, impossible requests silently denied |
+| Multi-currency ledger | IEEE-754 penny loss on splits, remainders dumped on the last party, FX conversion mutates input, float drift in balances |
+| TTL + LRU cache | Cache stampede, failures cached forever, live entries evicted before expired ones, `get()` doesn't refresh recency |
+| DAG task scheduler | Priority order lost for newly-ready tasks, cycles in disconnected components missed, failures don't cancel downstream tasks |
 
-Run on 2026-12-18 with `npm run race:live` on all four scenarios. Fast lanes: `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast` (`reasoning_effort: low`). Numbers vary from run to run.
-
-| Scenario | Baseline | Lanes passing | TTGP | Aggregate tok/s | Speedup vs sequential (est.) |
-|---|---|---|---|---|---|
-| Token-bucket rate limiter | 1/6 | 5/5 | 1.29 s | 2,472 | 3.2× |
-| Multi-currency ledger | 0/5 | 5/5 | 3.36 s | 3,276 | 3.7× |
-| TTL + LRU cache | 1/5 | 5/5 | 1.88 s | 2,389 | 2.5× |
-| DAG scheduler | 2/5 | 5/5 | 1.47 s | 4,135 | 4.4× |
-
-That is 20 of 20 lanes passing. Earlier runs measured TTGP between 1.5 s and 2.6 s and aggregate speeds between 2,500 and 4,400 tok/s. Forced Tier 2 escalation with `kimi-k3p1-pro-ultrafast` passed 6/6 tests in 13.7 s.
-
-## Setup (2 minutes)
+## Run it yourself
 
 Requires Node 22+ (developed on Node 26).
 
@@ -86,7 +227,7 @@ Requires Node 22+ (developed on Node 26).
 npm install
 cp .env.example .env.local     # then edit .env.local:
 #   FIREWORKS_API_KEY=...        required: the 5 fast lanes (starts with fw_)
-#   FIREWORKS_FAST_MODEL=...     optional: defaults to deepseek-v4p1-flash-1214-ultrafast
+#   FIREWORKS_FAST_MODEL=...     optional: fallback for any lane without its own model
 #   ANTHROPIC_API_KEY=...        optional: Tier 2 via Claude
 npm run dev                     # http://localhost:3000  (landing) → Launch App → /app
 # port busy?  npm run dev -- -p 3001
@@ -96,37 +237,23 @@ Defaults when the optional variables are unset:
 
 | Variable | Default |
 |---|---|
-| `FIREWORKS_FAST_MODEL` | `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast` (fallback for any lane without its own model) |
-| `FIREWORKS_LANE_MODELS` | per-lane defaults in the table above |
-| `FIREWORKS_ESCALATION_MODEL` (Tier 2 fallback with no closed key) | `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast` |
-| `CLOSED_ESCALATION_MODEL` (when `ANTHROPIC_API_KEY` is set) | `claude-opus-5-5` |
-| `LANE_REASONING_EFFORT` | `low` (also accepts `none`, `medium`, `high`; any other value omits the parameter) |
+| `FIREWORKS_FAST_MODEL` | `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast` |
+| `FIREWORKS_LANE_MODELS` | per-lane defaults in [The five lanes](#the-five-lanes) |
+| `FIREWORKS_ESCALATION_MODEL` | `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast` |
+| `CLOSED_ESCALATION_MODEL` (with `ANTHROPIC_API_KEY`) | `claude-opus-5-5` |
+| `LANE_REASONING_EFFORT` | `low` (also `none`, `medium`, `high`; any other value omits the parameter) |
 
-Get keys here: Fireworks: https://app.fireworks.ai/settings/users/api-keys · Claude: https://platform.claude.com/settings/keys · Fireworks models: https://fireworks.ai/models
+Without `FIREWORKS_API_KEY` the app still loads, shows a setup notice, and baseline test runs still work. Model `auto` (Nexus Auto) needs a Nexus sign-in and returns 403 with a plain Fireworks platform key, so the defaults use the ultra-fast router models.
 
-Without `FIREWORKS_API_KEY` the app still loads. It shows a setup notice, and the baseline test runs still work. If no closed-model key is set, Tier 2 falls back to `FIREWORKS_ESCALATION_MODEL` and says so on its badge. Model `auto` (Nexus Auto) needs a Nexus sign-in and returns 403 with a plain Fireworks platform key, so the defaults use the ultra-fast router models instead.
+### Using it
 
-## Using it
+`/` is the landing page; **Launch App** opens the workspace at `/app`.
 
-`/` is the landing page. **Launch App** opens the workspace at `/app`, laid out like an editor:
-
-- **Sidebar (Bugs / Your code):** the 4 preloaded bugs, each with its filename and how many tests currently pass, plus `custom.ts` to paste your own module and `node:test` suite. Collapse it with the toolbar button or `⌘B` / `Ctrl+B`; the choice is remembered.
-- **Editor:** tabs for the buggy source, the tests, and the live candidate patch while a lane streams. The source file can be edited; the sandbox output panel below always shows the real test run.
-- **Race panel (right):** first green patch, aggregate tok/s, speedup vs sequential (est.), and the 5 lanes on a shared time bar (cyan = generation, grey = test run). Click a lane to watch its patch. The **Also run Tier 2** checkbox runs escalation even if a fast lane wins; lane results are never altered.
-- **Run race** (`⌘↵`) starts the baseline and all 5 lanes. **Stop** cancels.
-- **Review & apply** on the winning patch opens a unified or side-by-side diff. **Apply & re-verify in sandbox** writes the patch into the editor, re-runs the suite for real, and closes the dialog once it passes. **Download .patch** exports a unified diff.
-- **On phones** (under 768px) the same workspace switches to a bottom tab bar: Bugs, Code, Race, Output. The race panel opens automatically when a race starts and the winning patch opens when one passes.
-
-## Preloaded scenarios
-
-Each scenario is a realistic module of about 60–90 lines with 5–6 tests, and each fails out of the box.
-
-| Scenario | What breaks |
-|---|---|
-| Async token-bucket rate limiter | TOCTOU race under `Promise.all` bursts, a stale refill timestamp, no capacity cap, impossible requests silently denied |
-| Multi-currency ledger | IEEE-754 penny loss on splits, remainders dumped on the last party, FX conversion mutates input, float drift in balances |
-| TTL + LRU cache | cache stampede, failures cached forever, live entries evicted before expired ones, `get()` doesn't refresh recency |
-| DAG task scheduler | priority order lost for newly-ready tasks, cycles in disconnected components missed, failures don't cancel downstream tasks |
+- **Sidebar (Bugs / Your code):** the four bugs with how many tests pass, plus `custom.ts` to paste your own module and `node:test` suite. Collapse with the toolbar button or `⌘B`.
+- **Editor:** tabs for source, tests and the live candidate patch; the sandbox output panel below shows the real run.
+- **Race panel:** first green patch, aggregate tok/s, speedup (est.), estimated cost, the five lanes on one time scale, and past races. **Also run Tier 2** runs escalation even when a lane wins; lane results are never altered.
+- **Review & apply:** unified or side-by-side diff, **Apply & Re-verify ×3**, **Download .patch**.
+- **On phones** (under 768px) a bottom tab bar (Bugs, Code, Race, Output) replaces the three columns; the race options move into the Race tab.
 
 ## Scripts
 
@@ -135,68 +262,42 @@ Each scenario is a realistic module of about 60–90 lines with 5–6 tests, and
 | `npm run dev` / `build` / `start` | Next.js (`dev -- -p 3001` to change the port) |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run lint` | ESLint |
-| `npm run verify:scenarios` | Proves every scenario fails in the real sandbox, every reference fix passes, and the sandbox's safety guarantees hold (timeout kill, no secrets in the sandbox env, temp-dir cleanup) |
-| `npm run race:smoke` | Tests race orchestration with **scripted model output** and the real sandbox: winner detection, malformed output, API errors, escalation, forced escalation |
-| `npm run race:live -- [scenarioId] [--force-escalation] [--stop-on-green]` | A real race in the terminal using the keys in `.env.local` |
+| `npm run verify:scenarios` | Proves every scenario fails in the real sandbox, every reference fix passes, and the sandbox safety guarantees hold |
+| `npm run race:smoke` | Race orchestration with scripted model output and the real sandbox: winner detection, malformed output, API errors, escalation, forced escalation, stop-on-first-green |
+| `npm run race:live -- [scenarioId] [--force-escalation] [--stop-on-green]` | A real race in the terminal using `.env.local` |
+| `node scripts/evidence/verify.mjs` | Keyless: runs both proof scripts and prints the check counts |
+| `node scripts/evidence/check-live.mjs [url]` | Keyless: live HTTP and sandbox checks against a running instance |
 
-Reference fixes in `scripts/reference/` exist only so `verify:scenarios` can prove each test suite is satisfiable. The app and the lanes never see them.
-
-## Project layout
-
-```text
-src/app/page.tsx               landing page (Launch App, how it works, setup, live key status)
-src/app/app/page.tsx           loads scenarios + key status → <Workbench/>
-src/app/api/race/route.ts      POST → SSE race stream
-src/app/api/scenarios/route.ts GET  → scenarios + config status
-src/app/api/verify/route.ts    POST → sandbox run(s): baseline preview, flake check (runs: 3), duels
-src/app/replay/page.tsx        read-only replay of a race encoded in the URL hash
-src/lib/sandbox.ts             isolated temp-dir test runner
-src/lib/racer.ts               5-lane orchestrator, prompts, patch extraction, escalation
-src/lib/lanes.ts               lane strategies (client-safe)
-src/lib/fireworks.ts           Fireworks streaming + TokenMeter telemetry
-src/lib/escalation.ts          Tier 2: Anthropic → OpenAI → Fireworks fallback
-src/lib/raceState.ts           pure reducer: SSE events → UI state
-src/lib/scenarios.ts           4 preloaded buggy modules + real failing tests
-src/lib/pricing.ts             Fireworks list prices → cost estimates
-src/lib/report.ts              Markdown race report
-src/lib/replay.ts              compress / decompress a race into a link
-src/lib/history.ts             browser race history
-src/lib/rateLimit.ts           per-IP rate limits for the API routes
-src/components/Workbench.tsx   editor workspace: sidebar, tabs, output, race panel, phone tabs
-src/components/ide/*           Explorer, CodeView/CodeEditor, DiffView, RacePanel
-src/components/DiffModal.tsx   unified / side-by-side diff, Apply & re-verify ×3, .patch export
-src/components/DuelModal.tsx   two patches, same tests, side by side
-src/components/landing/*       landing-page race schematic
-```
+Reference fixes in `scripts/reference/` exist only so `verify:scenarios` can prove each suite is satisfiable. The app and the lanes never see them.
 
 ## Sandbox safety
 
-- Each run gets a unique temp directory, and only two fixed filenames are ever written (`solution.ts`, `solution.test.ts`).
-- Tests run with `spawn(process.execPath, [tsx, "--test", …], { shell: false })` in a minimal environment, so API keys never reach candidate code.
-- The process runs in its own process group, and the whole group is SIGKILLed after 8 seconds.
+- Each run gets a unique temp directory; only `solution.ts` and `solution.test.ts` are ever written.
+- Tests run with `spawn(process.execPath, [tsx, "--test", …], { shell: false })` in a minimal environment; API keys never reach candidate code.
+- The process runs in its own process group; the whole group is SIGKILLed after 8 seconds (`SANDBOX_TIMEOUT_MS`).
 - The temp directory is removed in `finally`. Inputs are capped at 100k characters.
-- This is process isolation, not a VM. Run Tachyon locally or on a host you trust with LLM-generated code.
+- Process isolation, not a VM. Run Tachyon locally or on a host you trust with LLM-generated code.
 
 ## Limits a judge should know
 
-- **Real execution, not a sandbox VM.** Each patch runs in its own process group, temp directory and minimal environment with an 8-second kill, but it is process isolation on the host, not a container or VM. Run Tachyon locally or on a host you trust with LLM-generated code.
-- **TypeScript and `node:test` only.** The sandbox runs a `node:test` suite written in TypeScript (through tsx). Other languages and test frameworks are not supported.
-- **Model output varies.** Results change from run to run. A lane can fail by producing no code block, by timing out, or by a provider error (for example a low account balance). Those failures are reported as that lane's real result, never hidden.
-- **Estimates are estimates.** Speedup, USD cost, the frontier comparison and "tokens saved" by stop-on-first-green are computed estimates, labelled "(est.)". They are not invoices.
-- **Tier 2 without a closed key** is a stronger Fireworks open-weight model (Kimi K3.1 Pro), clearly labelled as a fallback, not a closed frontier model.
-- **Live tok/s during a stream** counts streamed chunks until the provider's exact usage count arrives at the end of the stream; final token totals are the provider's numbers.
-- **Rate limits are best-effort.** Counters live in memory per server instance. On a serverless host (Vercel) each warm instance has its own counters, so the limits are not a global quota.
-- **Race history** lives in the browser's localStorage; it is not synced or stored on a server.
-- **Replay links** carry the whole race inside the URL fragment (compressed). Nothing is uploaded. Very long races make long links; the replay needs a browser with `CompressionStream`.
-- **The landing page race log** is an illustrative animation of a sample race. The measured figures on the landing page are real results from the dated run shown; they are not live.
-- **Deployment.** The app needs a Node runtime that can spawn child processes (a VPS, Docker, or Vercel's Node functions with the included file tracing). It is not a static export.
+- **Real execution, not a sandbox VM.** Process isolation on the host, not a container.
+- **TypeScript and `node:test` only.** Suites run through tsx; other languages and frameworks are not supported.
+- **Model output varies.** A lane can fail by producing no code block, timing out, or a provider error (for example HTTP 402 when the account balance is low). Those are reported as that lane's real result, never hidden — see the 2026-12-19 evidence file.
+- **Estimates are estimates.** Speedup, USD cost, the frontier comparison and tokens saved are computed estimates, labelled "(est.)", not invoices.
+- **Tier 2 without a closed key** is Kimi K3.1 Pro, a Fireworks open-weight fallback, labelled as such.
+- **Live tok/s during a stream** counts streamed chunks until the provider's exact usage arrives at the end; final totals are the provider's numbers.
+- **Rate limits are best-effort.** Counters live in memory per server instance; on serverless each warm instance has its own.
+- **Race history** lives in browser `localStorage`; nothing is synced or stored on a server.
+- **Replay links** carry the race inside the URL fragment; very long races make long links and need a browser with `CompressionStream`.
+- **The landing race log** is illustrative; the measured figures beside it are real, dated results.
+- **Deployment** needs a Node runtime that can spawn child processes (VPS, Docker, or Vercel Node functions with the included file tracing). It is not a static export.
 
 ## Third-party work and credits
 
 Everything in `src/` and `scripts/` was written during the build period (first commit 2026-12-18). Third-party building blocks:
 
-- **Next.js 15**, **React 19**, **Tailwind CSS v4** — application framework and styling.
-- **Fireworks AI inference API** — all lane and fallback-escalation model calls, through the `openai` SDK pointed at the Fireworks endpoint.
+- **Next.js 15**, **React 19**, **Tailwind CSS v4** — framework and styling.
+- **Fireworks AI inference API** — all lane and fallback-escalation calls, through the `openai` SDK pointed at the Fireworks endpoint.
 - **Anthropic SDK** — optional Tier 2 Claude escalation when `ANTHROPIC_API_KEY` is set.
 - **`diff`** — unified and side-by-side patch rendering.
 - **Geist, JetBrains Mono and Instrument Serif** — fonts via `next/font`.
@@ -207,6 +308,49 @@ Everything in `src/` and `scripts/` was written during the build period (first c
 
 Tachyon was built for the Fireworks Ultra-fast Buildathon. In line with the submission rules:
 
-- **Code and design:** written with an AI coding agent, Claude Code (Anthropic), with the human builder directing the product decisions, testing the app in the browser, and approving each change. Part of the build was done with Claude Code routed through **Fireworks Nexus** (`nexus claude on`, model `auto`), which routes the coding agent to Fireworks models; those sessions are what the Nexus Analytics screenshots cover. Code written before Nexus was connected was produced by Claude Code without Nexus routing.
-- **Runtime models:** the app itself calls Fireworks directly with a Fireworks API key. Fast lanes use `deepseek-v4p1-flash-1214-ultrafast`; the Tier 2 fallback uses `kimi-k3p1-pro-ultrafast`. Tier 2 can use Claude through `ANTHROPIC_API_KEY` if one is configured; the measured results above were produced without a closed-model key.
-- **Results:** the measured table above comes from real runs of `npm run race:live` against the real sandbox. Estimated figures (sequential time, speedup) are labelled as estimates wherever they appear.
+- **Code and design:** written with an AI coding agent, Claude Code (Anthropic), with the human builder directing the product decisions, testing the app in the browser, and approving each change. Part of the build was done with Claude Code routed through **Fireworks Nexus** (`nexus claude on`, model `auto`, open-weights only), which routes the coding agent to Fireworks models; those sessions are what the Nexus Analytics → Usage and Savings screenshots cover. The Nexus-routed work included the README and disclosure, the live race runs on all four scenarios, the per-lane model configuration, the cost/report/replay/duel features, the landing and phone redesigns, the icon set, the CI workflow and the evidence scripts. Code written before Nexus was connected was produced by Claude Code without Nexus routing.
+- **Runtime models:** the app calls Fireworks directly with a Fireworks API key. Fast lanes use the four router models above; the Tier 2 fallback is Kimi K3.1 Pro. Tier 2 can use Claude through `ANTHROPIC_API_KEY` if configured; the measured results were produced without a closed-model key.
+- **Results:** the measured table comes from real runs against the real sandbox. Estimated figures are labelled as estimates wherever they appear.
+
+## Repository layout
+
+```text
+src/app/page.tsx               landing page
+src/app/app/page.tsx           loads scenarios + key status → <Workbench/>
+src/app/replay/page.tsx        read-only replay of a race encoded in the URL hash
+src/app/api/race/route.ts      POST → SSE race stream
+src/app/api/scenarios/route.ts GET  → scenarios + config status
+src/app/api/verify/route.ts    POST → sandbox run(s): preview, flake check (runs: 3), duels
+src/lib/sandbox.ts             isolated temp-dir test runner
+src/lib/racer.ts               5-lane orchestrator, prompts, patch extraction, escalation, stop-on-first-green
+src/lib/lanes.ts               lane strategies + per-lane model defaults
+src/lib/fireworks.ts           Fireworks streaming + TokenMeter telemetry
+src/lib/escalation.ts          Tier 2: Anthropic → OpenAI → Fireworks fallback
+src/lib/pricing.ts             Fireworks list prices → cost estimates
+src/lib/report.ts              Markdown race report
+src/lib/replay.ts              compress / decompress a race into a link
+src/lib/history.ts             browser race history
+src/lib/rateLimit.ts           per-IP rate limits
+src/lib/raceState.ts           pure reducer: SSE events → UI state
+src/lib/scenarios.ts           4 preloaded buggy modules + real failing tests
+src/components/Workbench.tsx   editor workspace: sidebar, tabs, output, race panel, phone tabs
+src/components/icons.tsx       custom icon set
+src/components/ide/*           Explorer, CodeView/CodeEditor, DiffView, RacePanel, HistoryPanel
+src/components/DiffModal.tsx   unified / side-by-side diff, Apply & Re-verify ×3, .patch export
+src/components/DuelModal.tsx   two patches, same tests, side by side
+scripts/verify-scenarios.ts    keyless sandbox proof
+scripts/race-smoke.ts          scripted orchestration test; --live runs real races
+scripts/evidence/*             keyless evidence scripts (verify, check-live)
+scripts/reference/*            reference fixes used only by verify:scenarios
+docs/evidence/*                raw recorded outputs and race evidence JSON
+docs/images/*                  screenshots
+.github/workflows/ci.yml       CI: typecheck, lint, build, keyless checks
+```
+
+## Docs
+
+- [Limits a judge should know](#limits-a-judge-should-know)
+- [What is real and what is not](#what-is-real-and-what-is-not)
+- [AI assistance disclosure](#ai-assistance-disclosure)
+- [`docs/evidence/`](docs/evidence/) — raw outputs and race evidence
+- [`SPEC.md`](SPEC.md) — the original product and technical specification
