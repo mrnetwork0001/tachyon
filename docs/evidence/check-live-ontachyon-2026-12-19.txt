@@ -1,0 +1,9 @@
+ok   GET / — HTTP 200
+ok   GET /app — HTTP 200
+ok   GET /replay — HTTP 200
+ok   GET /api/scenarios lists 4 bugs — 4 scenarios
+ok   lane model configured — accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast · Fireworks key present
+ok   sandbox PASS on correct code — 1/1 tests, runner tsx, 397ms
+ok   sandbox FAIL on wrong code — 0/1 tests, 263ms
+
+7 passed, 0 failed

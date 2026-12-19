@@ -6,7 +6,7 @@
 [![Lanes passed 20/20](https://img.shields.io/badge/lanes%20passed-20%2F20%20real%20sandbox%20verdicts-10B981)](#measured)
 [![First green patch 1.29 s](https://img.shields.io/badge/first%20green%20patch-1.29%20s%20fastest-22D3EE)](#measured)
 [![Sandbox 8 s SIGKILL](https://img.shields.io/badge/sandbox-8%20s%20SIGKILL-F59E0B)](#sandbox-safety)
-[![Live on Vercel](https://img.shields.io/badge/live-tachyon--xi.vercel.app-1E2538)](https://tachyon-xi.vercel.app)
+[![Live on Vercel](https://img.shields.io/badge/live-ontachyon.vercel.app-1E2538)](https://ontachyon.vercel.app)
 
 **Tachyon races five speculative patches on four Fireworks ultra-fast open-weight models against a real test sandbox, and the first one that actually passes wins — in 1.29 s on the fastest measured bug.**
 
@@ -16,7 +16,7 @@ A failing test suite is slow to fix because you try one fix at a time and only f
 
 ## Links
 
-**Source code** (this repo) · **Try it locally in 2 minutes** ([Setup](#run-it-yourself)) · **Check every number** ([90-second checks](#check-it-yourself-in-90-seconds)) · **For judges** ([mapped to the criteria](#for-the-judges)) · **Live deployment:** https://tachyon-xi.vercel.app
+**Source code** (this repo) · **Try it locally in 2 minutes** ([Setup](#run-it-yourself)) · **Check every number** ([90-second checks](#check-it-yourself-in-90-seconds)) · **For judges** ([mapped to the criteria](#for-the-judges)) · **Live deployment:** https://ontachyon.vercel.app
 
 | | |
 |---|---|
@@ -40,7 +40,7 @@ A failing test suite is slow to fix because you try one fix at a time and only f
 
 ## Measured
 
-Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the keyless scripts in [`scripts/evidence/`](scripts/evidence/). Raw numbers: [`docs/evidence/race-live-2026-12-18.json`](docs/evidence/race-live-2026-12-18.json), [`race-live-2026-12-19-heterogeneous.json`](docs/evidence/race-live-2026-12-19-heterogeneous.json), [`verify-scenarios-2026-12-19.txt`](docs/evidence/verify-scenarios-2026-12-19.txt), [`race-smoke-2026-12-19.txt`](docs/evidence/race-smoke-2026-12-19.txt), [`check-live-localhost-2026-12-19.txt`](docs/evidence/check-live-localhost-2026-12-19.txt), [`race-live-2026-12-19-stop-on-green.txt`](docs/evidence/race-live-2026-12-19-stop-on-green.txt), [`race-report-2026-12-19-token-bucket.md`](docs/evidence/race-report-2026-12-19-token-bucket.md). **Read on 2026-12-18 and 2026-12-19.** Live runs only; the scripted-model stub is used only in `race:smoke` and is never counted here.
+Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the keyless scripts in [`scripts/evidence/`](scripts/evidence/). Raw numbers: [`docs/evidence/race-live-2026-12-18.json`](docs/evidence/race-live-2026-12-18.json), [`race-live-2026-12-19-heterogeneous.json`](docs/evidence/race-live-2026-12-19-heterogeneous.json), [`verify-scenarios-2026-12-19.txt`](docs/evidence/verify-scenarios-2026-12-19.txt), [`race-smoke-2026-12-19.txt`](docs/evidence/race-smoke-2026-12-19.txt), [`check-live-localhost-2026-12-19.txt`](docs/evidence/check-live-localhost-2026-12-19.txt), [`race-live-2026-12-19-stop-on-green.txt`](docs/evidence/race-live-2026-12-19-stop-on-green.txt), [`race-report-2026-12-19-token-bucket.md`](docs/evidence/race-report-2026-12-19-token-bucket.md), [`race-live-2026-12-19-vercel.txt`](docs/evidence/race-live-2026-12-19-vercel.txt), [`check-live-ontachyon-2026-12-19.txt`](docs/evidence/check-live-ontachyon-2026-12-19.txt). **Read on 2026-12-18 and 2026-12-19.** Live runs only; the scripted-model stub is used only in `race:smoke` and is never counted here.
 
 | What | Measured |
 |---|---|
@@ -53,6 +53,7 @@ Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the k
 | Estimated cost, token-bucket race | **$0.05** vs **$0.60** for the same tokens on one frontier run (estimate, list prices) |
 | Forced Tier 2 escalation on the Kimi K3.1 Pro fallback | **6/6 tests passed in 13.7 s** |
 | Live browser race with **Stop on first green**, 2026-12-19 (after top-up) | Winner **L1 Surgical 6/6 in 1.34 s**; **3 lanes stopped** (Structural, Defensive, Rewrite), Contrarian finished 6/6 at 1.46 s; ≈**3,284 tokens saved** (est.); est. cost **$0.0038** vs **$0.21** frontier (est.) — [report](docs/evidence/race-report-2026-12-19-token-bucket.md) |
+| **Hosted race on Vercel** (https://ontachyon.vercel.app, 2026-12-19, stop-on-first-green) | Winner **L5 Contrarian 6/6 in 1.63 s**; **2 lanes stopped**; aggregate 1,896 tok/s; est. cost **$0.0053** vs **$0.31** frontier (est.) |
 | **Flake check ×3** on that winning patch (browser) | **3/3 fresh sandbox runs green** — 0.17 s · 0.15 s · 0.15 s; dialog closed itself; output panel showed "patched file · re-verified, 6/6 passing" |
 | **Patch duel** L1 Surgical vs L5 Contrarian (browser) | **Both patches passed 6/6 in 0.18 s** in fresh sandboxes |
 | **Replay link** from that race (browser) | 9,817-character `/replay#r=…` link; opened and replayed: "L1 Surgical won in 1.34 s", winner diff shown |
@@ -80,7 +81,7 @@ What is **measured**: lane durations, token counts (provider `usage`), aggregate
 
 1. **Run the real thing.** Open http://localhost:3001/app (or the live URL), pick a bug, press **Run race**. Five lanes stream; each goes to the sandbox; the first green one is flagged winner. No sign-up.
 2. **Re-run the sandbox proof with no keys.** `node scripts/evidence/verify.mjs` — needs Node 22+ and `npm ci`, no API keys. It re-executes `verify:scenarios` and `race:smoke` and prints `13 checks passed` and `21 checks passed`.
-3. **Re-run the live HTTP checks with no keys.** `node scripts/evidence/check-live.mjs https://tachyon-xi.vercel.app` — checks the pages, the scenario list, and posts a correct and a wrong patch to `/api/verify` to see the real sandbox return PASS and FAIL.
+3. **Re-run the live HTTP checks with no keys.** `node scripts/evidence/check-live.mjs https://ontachyon.vercel.app` — checks the pages, the scenario list, and posts a correct and a wrong patch to `/api/verify` to see the real sandbox return PASS and FAIL.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs typecheck, lint, the production build, `verify:scenarios` and `race:smoke` on every push.
 
@@ -111,7 +112,7 @@ Indie track criteria as published on the event page: **Nexus usage (required), o
 | ✅ CI: typecheck, lint, build, keyless sandbox proof | Green on `main` (run 50490071465) |
 | ✅ Custom icon set, favicon, editorial landing, phone layout | Done |
 | ⏳ Demo video with a human speaker | To be recorded and linked on the submission dashboard |
-| ⏳ Final redeploy of the hosted URL | The live URL currently serves an earlier build without `/replay`; the owner redeploys manually |
+| ✅ Hosted on Vercel with the Fireworks key | 7/7 live checks pass; a real race won on the hosted URL on 2026-12-19 |
 
 ## Traction
 
@@ -158,7 +159,7 @@ A failing test tells you something is wrong, not how to fix it. Asking one model
 ## What runs live
 
 - **Local:** `npm run dev` → Next.js 15.5.31 on Node 26.5 (CI uses Node 24). Four bugs, five lanes, sandbox, escalation, all features.
-- **Hosted:** https://tachyon-xi.vercel.app — the same app on Vercel's Node runtime; the sandbox runs there through tsx (checked: PASS 1/1 in 401 ms, FAIL 0/1 in 277 ms on 2026-12-19). That check read 6/7 because the hosted build predates `/replay` and the Fireworks key was added after it was built; the owner redeploys manually.
+- **Hosted:** https://ontachyon.vercel.app — the same app on Vercel's Node runtime. Checked on 2026-12-19: **7/7 live HTTP checks pass** (pages 200, 4 bugs, Fireworks key present, sandbox PASS 1/1 in 397 ms, FAIL 0/1 in 263 ms), and a real race on the hosted URL produced a winner (L5 Contrarian, 6/6 tests, 1.63 s, 2 lanes stopped) — see [`docs/evidence/race-live-2026-12-19-vercel.txt`](docs/evidence/race-live-2026-12-19-vercel.txt).
 - **Models:** `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast`, `…-1017-ultrafast`, `kimi-k3p1-pro-ultrafast`, `glm-5p3-fast`; escalation fallback `kimi-k3p1-pro-ultrafast`; optional Claude via `ANTHROPIC_API_KEY`.
 - **No database, no accounts.** Race history lives in the browser; replay links carry the race in the URL fragment.
 

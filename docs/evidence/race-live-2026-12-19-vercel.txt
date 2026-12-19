@@ -1,0 +1,8 @@
+HTTP 200 text/event-stream; charset=utf-8
+race:start baseline 1/6 lanes surgical→deepseek-v4p1-flash-1214-ultrafast, structural→kimi-k3p1-pro-ultrafast, defensive→deepseek-v4p1-flash-1017-ultrafast, rewrite→glm-5p3-fast, contrarian→deepseek-v4p1-flash-1214-ultrafast
+lane:result contrarian PASS 6/6 total 1627ms [WINNER] 
+lane:result structural STOPPED 0/0 total 1638ms  
+lane:result defensive STOPPED 0/0 total 1638ms  
+lane:result surgical PASS 6/6 total 1746ms  
+lane:result rewrite PASS 6/6 total 1950ms  
+race:complete winner=contrarian ttgp=1627ms agg=1896 tok/s speedup=4.4x cost≈$0.005289775 frontier≈$0.3059775 stopped=2 saved≈1783
