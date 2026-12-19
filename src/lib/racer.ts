@@ -311,6 +311,39 @@ export async function runRace(
       };
     };
 
+    const stopEarly = (partialTokens: number): LaneOutcome => {
+      stoppedLanes.push(spec.id);
+      const totalMs = Math.round(performance.now() - t0);
+      emit({
+        type: "lane:result",
+        laneId: spec.id,
+        passed: false,
+        testDurationMs: 0,
+        totalMs,
+        testsPassed: 0,
+        testsTotal: 0,
+        stdout: "",
+        stderr: "",
+        isWinner: false,
+        cancelled: true,
+        completionTokens: partialTokens,
+      });
+      return {
+        spec,
+        model,
+        passed: false,
+        tokens: partialTokens,
+        promptTokens: 0,
+        cachedTokens: 0,
+        generationMs: generationMs || totalMs,
+        totalMs,
+        hypothesis: null,
+        diff: null,
+        failure: "Stopped early: another lane produced a passing patch first.",
+        cancelled: true,
+      };
+    };
+
     let text: string;
     try {
       const result = await deps.fastStreamer(
@@ -338,42 +371,16 @@ export async function runRace(
     } catch (err) {
       batch.drain();
       // Stopped early because a sibling lane already went green: not a failure.
-      if (stopCtrl.signal.aborted && !signal?.aborted) {
-        tokens = liveTokens;
-        generationMs = Math.round(performance.now() - t0);
-        stoppedLanes.push(spec.id);
-        const totalMs = Math.round(performance.now() - t0);
-        emit({
-          type: "lane:result",
-          laneId: spec.id,
-          passed: false,
-          testDurationMs: 0,
-          totalMs,
-          testsPassed: 0,
-          testsTotal: 0,
-          stdout: "",
-          stderr: "",
-          isWinner: false,
-          cancelled: true,
-          completionTokens: tokens,
-        });
-        return {
-          spec,
-          model,
-          passed: false,
-          tokens,
-          promptTokens: 0,
-          cachedTokens: 0,
-          generationMs,
-          totalMs,
-          hypothesis: null,
-          diff: null,
-          failure: "Stopped early: another lane produced a passing patch first.",
-          cancelled: true,
-        };
-      }
+      if (stopCtrl.signal.aborted && !signal?.aborted) return stopEarly(liveTokens);
       generationMs = Math.round(performance.now() - t0);
       return fail(`Generation failed: ${errorMessage(err)}`);
+    }
+
+    // Some SDK streams end cleanly with partial text when aborted instead of throwing.
+    // Either way, a lane stopped by stop-on-first-green is "stopped", never a failed patch.
+    if (stopCtrl.signal.aborted && !signal?.aborted) {
+      batch.drain();
+      return stopEarly(tokens);
     }
 
     const patch = extractPatch(text);
