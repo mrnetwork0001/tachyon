@@ -83,7 +83,9 @@ export function Workbench({ scenarios, config }: Props) {
 
   // Restore the sidebar preference after hydration (localStorage is client-only).
   useEffect(() => {
-    if (localStorage.getItem("tachyon.explorer") === "closed") setExplorerOpen(false);
+    const saved = localStorage.getItem("tachyon.explorer");
+    // No saved choice yet: start collapsed on narrower laptops so the code pane has room.
+    if (saved === "closed" || (saved === null && window.innerWidth < 1360)) setExplorerOpen(false);
     setHistory(loadHistory());
   }, []);
 
@@ -611,7 +613,7 @@ export function Workbench({ scenarios, config }: Props) {
       {/* ── Body ── */}
       <div
         className={`grid min-h-0 flex-1 grid-cols-1 transition-[grid-template-columns] duration-200 ease-out ${
-          explorerOpen ? "md:grid-cols-[248px_minmax(0,1fr)_340px]" : "md:grid-cols-[48px_minmax(0,1fr)_340px]"
+          explorerOpen ? "md:grid-cols-[232px_minmax(0,1fr)_320px]" : "md:grid-cols-[48px_minmax(0,1fr)_320px]"
         }`}
       >
         <div className={`scroll-thin min-h-0 overflow-y-auto border-edge bg-panel/55 backdrop-blur-sm md:border-r ${mobileTab === "bugs" ? "" : "max-md:hidden"}`}>

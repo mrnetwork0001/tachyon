@@ -138,9 +138,10 @@ export function RacePanel({
   const timings = metas.map((m) => laneTiming(state.lanes[m.id], elapsed));
   const scale = Math.max(1, ...timings.map((t) => t.gen + t.test));
 
-  const ttgp =
-    state.ttgpMs !== null ? fmtSeconds(state.ttgpMs) : running && raceStartedAt !== null ? fmtSeconds(elapsed) : "—";
-  const ttgpTone = state.ttgpMs !== null ? "text-pass" : running ? "text-fast" : "text-slate-100";
+  // Only a real first green patch gets a number; while lanes are still racing the slot stays "—"
+  // so a ticking clock is never mistaken for a recorded result.
+  const ttgp = state.ttgpMs !== null ? fmtSeconds(state.ttgpMs) : "—";
+  const ttgpTone = state.ttgpMs !== null ? "text-pass" : running ? "text-slate-500" : "text-slate-100";
   const speedup = c && c.speedupFactor > 0 ? `${c.speedupFactor.toFixed(1)}×` : "—";
   const modelCount = new Set(metas.map((m) => m.model)).size;
   const stoppedCount = c?.stoppedLanes?.length ?? 0;

@@ -81,7 +81,7 @@ function SplitCell({ cell }: { cell: Cell }) {
   return (
     <>
       <td className={`w-10 border-r border-edge px-2 text-right align-top text-slate-600 select-none ${LINE_BG[cell.kind]}`}>{cell.n}</td>
-      <td className={`px-2 whitespace-pre-wrap break-all ${LINE_BG[cell.kind]} ${LINE_FG[cell.kind]}`}>
+      <td className={`px-2 whitespace-pre ${LINE_BG[cell.kind]} ${LINE_FG[cell.kind]}`}>
         <span className="select-none text-slate-600">{MARK[cell.kind]} </span>
         {cell.text}
       </td>
@@ -189,7 +189,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
             <div key={i}>
               <div className="sticky top-0 z-10 border-y border-edge bg-panel px-3 py-1 text-[11px] text-fast/80">{section.header}</div>
               {mode === "split" ? (
-                <table className="w-full table-fixed border-collapse">
+                <table className="w-full border-collapse">
                   <colgroup>
                     <col className="w-10" />
                     <col />
@@ -212,7 +212,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
                       <tr key={j} className={LINE_BG[l.kind]}>
                         <td className="w-10 px-2 text-right text-slate-600 select-none">{l.old ?? ""}</td>
                         <td className="w-10 border-r border-edge px-2 text-right text-slate-600 select-none">{l.new ?? ""}</td>
-                        <td className={`px-2 whitespace-pre-wrap break-all ${LINE_FG[l.kind]}`}>
+                        <td className={`px-2 whitespace-pre ${LINE_FG[l.kind]}`}>
                           <span className="select-none text-slate-600">{MARK[l.kind]} </span>
                           {l.text}
                         </td>
