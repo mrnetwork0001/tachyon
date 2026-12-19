@@ -2,7 +2,7 @@
 
 **5 parallel AI patches race against a real test sandbox. The first verified green patch wins.**
 
-When a test suite fails, Tachyon sends the failing code, the tests, and the real failure output to **5 parallel lanes** on a Fireworks ultra-fast open-weight model. Each lane follows a different debugging strategy. Every candidate patch runs against the real test suite in an isolated sandbox. The first one that passes wins, and you can review and apply it with one click.
+When a test suite fails, Tachyon sends the failing code, the tests, and the real failure output to **5 parallel lanes** spread across **4 Fireworks ultra-fast open-weight models**. Each lane follows a different debugging strategy. Every candidate patch runs against the real test suite in an isolated sandbox. The first one that passes wins, and you can review and apply it with one click.
 
 If all 5 fast lanes fail, Tachyon escalates to **Tier 2**. A closed frontier model (Claude or GPT) receives all 5 failed diffs and their real sandbox traces and writes a deeper fix. That patch is verified in the sandbox too.
 
@@ -30,13 +30,27 @@ Every `PASSED` / `FAILED` badge comes from actually running the tests. Nothing i
  Review & apply ──POST /api/verify─────────────────▶ fresh sandbox run of the patched file
 ```
 
-| Lane | Strategy | Temp |
-|---|---|---|
-| Surgical | Minimal 1–5 line fix aimed at the exact failing assertion | 0.2 |
-| Structural | Repairs the underlying state / invariant flaw | 0.4 |
-| Defensive | Boundaries, async races, precision, guards | 0.4 |
-| Rewrite | Reimplements the logic from first principles | 0.6 |
-| Contrarian | Distrusts the obvious trace; side effects, off-by-ones | 0.7 |
+| Lane | Strategy | Model (default) | Temp |
+|---|---|---|---|
+| Surgical | Minimal 1–5 line fix aimed at the exact failing assertion | DeepSeek V4.1 Flash 1214 (ultra-fast) | 0.2 |
+| Structural | Repairs the underlying state / invariant flaw | Kimi K3.1 Pro (ultra-fast) | 0.4 |
+| Defensive | Boundaries, async races, precision, guards | DeepSeek V4.1 Flash 1017 (ultra-fast) | 0.4 |
+| Rewrite | Reimplements the logic from first principles | GLM 5.3 Flash (fast) | 0.6 |
+| Contrarian | Distrusts the obvious trace; side effects, off-by-ones | DeepSeek V4.1 Flash 1214 (ultra-fast) | 0.7 |
+
+Override any lane with `FIREWORKS_LANE_MODELS="surgical=<model id>,rewrite=<model id>"`.
+
+## Features
+
+- **5 strategies × 4 models.** Each lane pairs a debugging strategy with a different Fireworks open-weight model; the race panel shows the model on every lane.
+- **Stop on first green.** Optional: the moment one patch passes the real tests, lanes still writing are cancelled. The panel shows how many lanes stopped and an estimate of the tokens saved.
+- **Flake check.** *Apply & Re-verify ×3* runs the patched file in three fresh sandboxes and reports 3/3 (or which run failed), so a lucky pass is not mistaken for a fix.
+- **Cost meter (estimate).** Prompt and completion tokens from the provider's usage data are priced at Fireworks list prices and compared with the same tokens on one frontier-model run.
+- **Race report.** One click downloads a Markdown report: baseline output, every lane's model, hypothesis, timings, test result, diff, and the measured vs estimated figures.
+- **Shareable replay.** Copies a `/replay#r=…` link. The whole race is compressed into the link itself (nothing is uploaded), and anyone opening it watches the race replay event by event, then the diffs.
+- **Patch duel.** Pick any two lanes' patches and run both against the same tests in fresh sandboxes, side by side.
+- **Race history.** Finished races are kept in the browser with a TTGP trend line.
+- **Rate limits.** Per-IP limits on `/api/race` (10 races / 10 min) and `/api/verify` (240 runs / min) protect a public deployment's credits. Set `RATE_LIMIT_DISABLED=1` locally to turn them off.
 
 ### Telemetry: measured vs estimated
 
@@ -48,6 +62,8 @@ Every `PASSED` / `FAILED` badge comes from actually running the tests. Nothing i
 | TTGP (Time to First Green Patch) | From lane launch to the first lane whose patch passes the real tests | **Measured** |
 | Sequential time | Sum of every lane's own duration (`generation + test`) | **Estimate** of running the same 5 lanes one after another |
 | Speedup | Sequential estimate ÷ parallel wall time | **Estimate**, derived from the two rows above. Shown as "vs sequential (est.)" |
+| Cost / frontier comparison | Provider token counts × Fireworks list prices (Dec 2026) vs the same tokens at frontier list prices | **Estimate**, not an invoice |
+| Tokens saved by stop-on-first-green | Average tokens of finished lanes × lanes stopped | **Estimate** |
 
 ## Measured results
 
@@ -80,7 +96,8 @@ Defaults when the optional variables are unset:
 
 | Variable | Default |
 |---|---|
-| `FIREWORKS_FAST_MODEL` | `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast` |
+| `FIREWORKS_FAST_MODEL` | `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast` (fallback for any lane without its own model) |
+| `FIREWORKS_LANE_MODELS` | per-lane defaults in the table above |
 | `FIREWORKS_ESCALATION_MODEL` (Tier 2 fallback with no closed key) | `accounts/fireworks/routers/kimi-k3p1-pro-ultrafast` |
 | `CLOSED_ESCALATION_MODEL` (when `ANTHROPIC_API_KEY` is set) | `claude-opus-5-5` |
 | `LANE_REASONING_EFFORT` | `low` (also accepts `none`, `medium`, `high`; any other value omits the parameter) |
@@ -120,7 +137,7 @@ Each scenario is a realistic module of about 60–90 lines with 5–6 tests, and
 | `npm run lint` | ESLint |
 | `npm run verify:scenarios` | Proves every scenario fails in the real sandbox, every reference fix passes, and the sandbox's safety guarantees hold (timeout kill, no secrets in the sandbox env, temp-dir cleanup) |
 | `npm run race:smoke` | Tests race orchestration with **scripted model output** and the real sandbox: winner detection, malformed output, API errors, escalation, forced escalation |
-| `npm run race:live -- [scenarioId] [--force-escalation]` | A real race in the terminal using the keys in `.env.local` |
+| `npm run race:live -- [scenarioId] [--force-escalation] [--stop-on-green]` | A real race in the terminal using the keys in `.env.local` |
 
 Reference fixes in `scripts/reference/` exist only so `verify:scenarios` can prove each test suite is satisfiable. The app and the lanes never see them.
 
@@ -131,7 +148,8 @@ src/app/page.tsx               landing page (Launch App, how it works, setup, li
 src/app/app/page.tsx           loads scenarios + key status → <Workbench/>
 src/app/api/race/route.ts      POST → SSE race stream
 src/app/api/scenarios/route.ts GET  → scenarios + config status
-src/app/api/verify/route.ts    POST → one sandbox run (baseline preview, Apply & re-verify)
+src/app/api/verify/route.ts    POST → sandbox run(s): baseline preview, flake check (runs: 3), duels
+src/app/replay/page.tsx        read-only replay of a race encoded in the URL hash
 src/lib/sandbox.ts             isolated temp-dir test runner
 src/lib/racer.ts               5-lane orchestrator, prompts, patch extraction, escalation
 src/lib/lanes.ts               lane strategies (client-safe)
@@ -139,9 +157,15 @@ src/lib/fireworks.ts           Fireworks streaming + TokenMeter telemetry
 src/lib/escalation.ts          Tier 2: Anthropic → OpenAI → Fireworks fallback
 src/lib/raceState.ts           pure reducer: SSE events → UI state
 src/lib/scenarios.ts           4 preloaded buggy modules + real failing tests
+src/lib/pricing.ts             Fireworks list prices → cost estimates
+src/lib/report.ts              Markdown race report
+src/lib/replay.ts              compress / decompress a race into a link
+src/lib/history.ts             browser race history
+src/lib/rateLimit.ts           per-IP rate limits for the API routes
 src/components/Workbench.tsx   editor workspace: sidebar, tabs, output, race panel, phone tabs
 src/components/ide/*           Explorer, CodeView/CodeEditor, DiffView, RacePanel
-src/components/DiffModal.tsx   unified / side-by-side diff, Apply & re-verify, .patch export
+src/components/DiffModal.tsx   unified / side-by-side diff, Apply & re-verify ×3, .patch export
+src/components/DuelModal.tsx   two patches, same tests, side by side
 src/components/landing/*       landing-page race schematic
 ```
 
