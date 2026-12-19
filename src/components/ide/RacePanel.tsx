@@ -1,10 +1,14 @@
 "use client";
 
-import { Check, Flag, Loader2, X } from "lucide-react";
+import { Check, FileText, Flag, Link2, Loader2, X } from "lucide-react";
 import { fmtInt, fmtSeconds } from "@/lib/format";
+import type { HistoryEntry } from "@/lib/history";
+import { laneModelLabel } from "@/lib/lanes";
+import { fmtUsd } from "@/lib/pricing";
 import { isRunning, liveAggregateTokPerSec, type EscalationUIState, type RaceUIState, type UILaneState } from "@/lib/raceState";
 import type { EscalationModelInfo, LaneId, LaneMeta, LaneStatus } from "@/lib/types";
 import { useNow } from "../useNow";
+import { HistoryPanel } from "./HistoryPanel";
 
 export type Focus = { kind: "source" } | { kind: "tests" } | { kind: "lane"; id: LaneId } | { kind: "t2" };
 
@@ -16,6 +20,11 @@ interface Props {
   fastModel: string;
   escalationInfo: EscalationModelInfo | null;
   onFocus: (focus: Focus) => void;
+  /** Past races for this browser (optional: the replay page does not show history). */
+  history?: HistoryEntry[];
+  onClearHistory?: () => void;
+  onExportReport?: () => void;
+  onShareReplay?: () => void;
 }
 
 function StatusMark({ status }: { status: LaneStatus | "idle" }) {
@@ -38,6 +47,12 @@ function StatusMark({ status }: { status: LaneStatus | "idle" }) {
       return (
         <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-pass">
           <Check className="size-3" /> pass
+        </span>
+      );
+    case "cancelled":
+      return (
+        <span className="font-mono text-[10.5px] text-slate-500" title="Stopped early: another lane went green first">
+          stopped
         </span>
       );
     case "failed":
@@ -91,7 +106,19 @@ function Stat({ label, value, tone = "text-slate-100" }: { label: string; value:
   );
 }
 
-export function RacePanel({ state, metas, raceStartedAt, focus, fastModel, escalationInfo, onFocus }: Props) {
+export function RacePanel({
+  state,
+  metas,
+  raceStartedAt,
+  focus,
+  fastModel,
+  escalationInfo,
+  onFocus,
+  history = [],
+  onClearHistory,
+  onExportReport,
+  onShareReplay,
+}: Props) {
   const running = isRunning(state);
   const now = useNow(running);
   const elapsed = running && raceStartedAt !== null ? now - raceStartedAt : 0;
@@ -104,12 +131,45 @@ export function RacePanel({ state, metas, raceStartedAt, focus, fastModel, escal
     state.ttgpMs !== null ? fmtSeconds(state.ttgpMs) : running && raceStartedAt !== null ? fmtSeconds(elapsed) : "—";
   const ttgpTone = state.ttgpMs !== null ? "text-pass" : running ? "text-fast" : "text-slate-100";
   const speedup = c && c.speedupFactor > 0 ? `${c.speedupFactor.toFixed(1)}×` : "—";
+  const modelCount = new Set(metas.map((m) => m.model)).size;
+  const stoppedCount = c?.stoppedLanes?.length ?? 0;
 
   return (
     <aside aria-label="Race" className="flex h-full min-h-0 flex-col">
       <div className="flex h-9 shrink-0 items-center justify-between border-b border-edge px-4">
         <span className="text-[10.5px] font-semibold tracking-[0.14em] text-slate-500 uppercase">Race</span>
-        <span className="font-mono text-[10.5px] text-slate-500" title={fastModel}>5 lanes · ultra-fast</span>
+        <div className="flex items-center gap-1.5">
+          <span
+            className="mr-1 font-mono text-[10.5px] text-slate-500"
+            title={[...new Set(metas.map((m) => m.model))].join("\n") || fastModel}
+          >
+            {metas.length} lanes · {modelCount} models
+          </span>
+          {onExportReport && (
+          <button
+            type="button"
+            onClick={onExportReport}
+            disabled={state.laneOrder.length === 0}
+            title="Download a Markdown race report (lanes, models, timings, diffs, test output)"
+            aria-label="Export race report"
+            className="flex size-6 items-center justify-center rounded text-slate-500 hover:bg-edge/60 hover:text-slate-200 disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <FileText className="size-3.5" />
+          </button>
+          )}
+          {onShareReplay && (
+          <button
+            type="button"
+            onClick={onShareReplay}
+            disabled={state.phase !== "complete"}
+            title="Copy a read-only replay link for this race (the race is encoded in the link; nothing is uploaded)"
+            aria-label="Copy replay link"
+            className="flex size-6 items-center justify-center rounded text-slate-500 hover:bg-edge/60 hover:text-slate-200 disabled:opacity-30 disabled:hover:bg-transparent"
+          >
+            <Link2 className="size-3.5" />
+          </button>
+          )}
+        </div>
       </div>
 
       <div className="grid shrink-0 grid-cols-3 gap-3 border-b border-edge px-4 py-3.5">
@@ -117,6 +177,28 @@ export function RacePanel({ state, metas, raceStartedAt, focus, fastModel, escal
         <Stat label="tok/s, all lanes" value={fmtInt(liveAggregateTokPerSec(state))} />
         <Stat label="vs sequential (est.)" value={speedup} />
       </div>
+
+      {(c || stoppedCount > 0) && (
+        <div className="shrink-0 space-y-1 border-b border-edge px-4 py-2 font-mono text-[10.5px] text-slate-500">
+          <div className="flex items-center justify-between gap-2">
+            <span title="Estimated from Fireworks list prices for the tokens each lane used">est. cost</span>
+            <span className="text-slate-300 tabular">
+              {fmtUsd(c?.estimatedCostUsd)}
+              {c?.frontierEstimateUsd != null && (
+                <span className="text-slate-500"> · vs 1 frontier run {fmtUsd(c.frontierEstimateUsd)} (est.)</span>
+              )}
+            </span>
+          </div>
+          {stoppedCount > 0 && (
+            <div className="flex items-center justify-between gap-2 text-fast/80">
+              <span>stop on first green</span>
+              <span className="tabular">
+                {stoppedCount} lane{stoppedCount === 1 ? "" : "s"} stopped · ≈{fmtInt(c?.estimatedTokensSaved)} tokens saved (est.)
+              </span>
+            </div>
+          )}
+        </div>
+      )}
 
       <ol className="scroll-thin min-h-0 flex-1 overflow-y-auto">
         {metas.map((meta, i) => {
@@ -144,11 +226,14 @@ export function RacePanel({ state, metas, raceStartedAt, focus, fastModel, escal
                 <div className="mt-2">
                   <TimeBar timing={timings[i]} scale={scale} tone="fast" />
                 </div>
-                <div className="mt-1.5 flex items-center gap-3 font-mono text-[10.5px] text-slate-500 tabular">
-                  <span>{lane ? `${fmtInt(lane.tokPerSec)} tok/s` : `t=${meta.temperature}`}</span>
-                  {lane?.totalMs != null && <span>{fmtSeconds(lane.totalMs)}</span>}
+                <div className="mt-1.5 flex items-center gap-3 font-mono text-[10.5px] whitespace-nowrap text-slate-500 tabular">
+                  <span className="min-w-0 truncate text-slate-400" title={meta.model}>
+                    {laneModelLabel(meta.model)}
+                  </span>
+                  {lane && <span className="shrink-0">{fmtInt(lane.tokPerSec)} tok/s</span>}
+                  {lane?.totalMs != null && <span className="shrink-0">{fmtSeconds(lane.totalMs)}</span>}
                   {lane?.testsTotal != null && lane.testsTotal > 0 && (
-                    <span className={`ml-auto ${lane.testsPassed === lane.testsTotal ? "text-pass" : "text-fail"}`}>
+                    <span className={`ml-auto shrink-0 ${lane.testsPassed === lane.testsTotal ? "text-pass" : "text-fail"}`}>
                       {lane.testsPassed}/{lane.testsTotal} tests
                     </span>
                   )}
@@ -162,6 +247,12 @@ export function RacePanel({ state, metas, raceStartedAt, focus, fastModel, escal
         })}
         <EscalationRow escalation={state.escalation} info={escalationInfo} active={focus.kind === "t2"} onFocus={() => onFocus({ kind: "t2" })} />
       </ol>
+
+      {onClearHistory && (
+        <div className="scroll-thin max-h-[230px] shrink-0 overflow-y-auto border-t border-edge">
+          <HistoryPanel history={history} onClear={onClearHistory} />
+        </div>
+      )}
 
       <div className="flex shrink-0 items-center gap-4 border-t border-edge px-4 py-2 font-mono text-[10px] text-slate-500">
         <span className="inline-flex items-center gap-1.5">

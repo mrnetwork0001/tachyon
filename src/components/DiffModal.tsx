@@ -4,7 +4,7 @@ import { parsePatch } from "diff";
 import { CheckCircle2, Download, Loader2, FlaskConical, X, XCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { fmtSeconds } from "@/lib/format";
-import type { SandboxResult } from "@/lib/types";
+import type { VerifyResponse } from "@/lib/types";
 
 export interface DiffTarget {
   title: string;
@@ -21,7 +21,7 @@ interface Props {
   target: DiffTarget;
   onClose: () => void;
   /** Applies the patch to the workbench and re-runs the real test suite on it. */
-  onApplyAndVerify: (code: string) => Promise<SandboxResult>;
+  onApplyAndVerify: (code: string) => Promise<VerifyResponse>;
 }
 
 type Cell = { n: number; text: string; kind: "ctx" | "add" | "del" } | null;
@@ -95,7 +95,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
     typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "unified" : "split",
   );
   const [verifying, setVerifying] = useState(false);
-  const [verify, setVerify] = useState<SandboxResult | null>(null);
+  const [verify, setVerify] = useState<VerifyResponse | null>(null);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const sections = useMemo(() => buildSections(target.diff), [target.diff]);
   const stats = useMemo(() => {
@@ -229,10 +229,23 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
           <div className="min-w-0 text-xs">
             {verifying && (
               <span className="inline-flex items-center gap-1.5 text-closed">
-                <Loader2 className="size-3.5 animate-spin" /> Applying patch & re-running the test suite in a fresh sandbox…
+                <Loader2 className="size-3.5 animate-spin" /> Applying patch & running the test suite 3× in fresh sandboxes (flake check)…
               </span>
             )}
-            {!verifying && verify && (
+            {!verifying && verify && verify.stability && (
+              <span className={`inline-flex flex-wrap items-center gap-x-1.5 ${verify.stability.passed === verify.stability.runs ? "text-pass" : "text-fail"}`}>
+                {verify.stability.passed === verify.stability.runs ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
+                Applied. Flake check:{" "}
+                <strong className="font-semibold">
+                  {verify.stability.passed}/{verify.stability.runs} fresh sandbox runs green
+                </strong>
+                <span className="font-mono text-[11px] text-slate-400">
+                  ({verify.stability.results.map((r) => `${r.passed ? "✓" : "✗"} ${fmtSeconds(r.durationMs)}`).join(" · ")})
+                </span>
+                {verify.stability.passed !== verify.stability.runs && <span>— flaky or failing patch</span>}
+              </span>
+            )}
+            {!verifying && verify && !verify.stability && (
               <span className={`inline-flex items-center gap-1.5 ${verify.passed ? "text-pass" : "text-fail"}`}>
                 {verify.passed ? <CheckCircle2 className="size-4" /> : <XCircle className="size-4" />}
                 Applied. Re-verified in sandbox: {verify.passed ? "100% green" : "FAILED"} — {verify.testsPassed}/{verify.testsTotal} tests in{" "}
@@ -241,7 +254,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
             )}
             {!verifying && verifyError && <span className="text-fail">Re-verify failed: {verifyError}</span>}
             {!verifying && !verify && !verifyError && (
-              <span className="text-slate-500">Apply writes the patch into the workbench and re-runs the real tests on it.</span>
+              <span className="text-slate-500">Apply writes the patch into the workbench, then runs the real tests 3× in fresh sandboxes to rule out a flaky pass.</span>
             )}
           </div>
           <div className="flex gap-2">
@@ -258,7 +271,7 @@ export function DiffModal({ target, onClose, onApplyAndVerify }: Props) {
               disabled={verifying}
               className="inline-flex h-8 items-center gap-1.5 rounded bg-pass px-3 text-xs font-semibold text-ink hover:bg-emerald-400 disabled:opacity-60"
             >
-              <FlaskConical className="size-3.5" /> Apply & Re-verify in Sandbox
+              <FlaskConical className="size-3.5" /> Apply & Re-verify ×3
             </button>
           </div>
         </footer>

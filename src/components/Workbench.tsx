@@ -1,15 +1,19 @@
 "use client";
 
-import { ChevronsUp, Code2, Download, Files, Flag, FlaskConical, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Square, SquareTerminal, Timer, X } from "lucide-react";
+import { ChevronsUp, Code2, Download, Files, Flag, FlaskConical, PanelLeftClose, PanelLeftOpen, Play, RotateCcw, Square, SquareTerminal, Swords, Timer, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { CUSTOM_STARTER_CODE, CUSTOM_STARTER_TESTS } from "@/lib/customStarter";
 import { fmtSeconds, shortModel } from "@/lib/format";
+import { addHistoryEntry, clearHistory, entryFromState, loadHistory, type HistoryEntry } from "@/lib/history";
 import { laneMetas } from "@/lib/lanes";
+import { buildReplayUrl, type TimedEvent } from "@/lib/replay";
+import { buildRaceReport, reportFilename } from "@/lib/report";
 import { initialRaceState, isRunning, raceReducer } from "@/lib/raceState";
 import { streamRace } from "@/lib/sseClient";
-import type { AppConfigStatus, LaneId, RaceEvent, SandboxResult, Scenario } from "@/lib/types";
+import type { AppConfigStatus, LaneId, RaceEvent, Scenario, VerifyResponse } from "@/lib/types";
 import { DiffModal, type DiffTarget } from "./DiffModal";
+import { DuelModal, type DuelCandidate } from "./DuelModal";
 import { CodeEditor, CodeView } from "./ide/CodeView";
 import { DiffView, diffStats } from "./ide/DiffView";
 import { CUSTOM_ID, Explorer } from "./ide/Explorer";
@@ -37,20 +41,20 @@ function useIsMobile(): boolean {
 
 interface Preview {
   key: string;
-  result: SandboxResult | null;
+  result: VerifyResponse | null;
   error: string | null;
 }
 
-async function verify(code: string, testCode: string, signal?: AbortSignal): Promise<SandboxResult> {
+async function verify(code: string, testCode: string, signal?: AbortSignal, runs = 1): Promise<VerifyResponse> {
   const res = await fetch("/api/verify", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code, testCode }),
+    body: JSON.stringify(runs > 1 ? { code, testCode, runs } : { code, testCode }),
     signal,
   });
   const json = await res.json();
   if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`);
-  return json as SandboxResult;
+  return json as VerifyResponse;
 }
 
 export function Workbench({ scenarios, config }: Props) {
@@ -59,6 +63,13 @@ export function Workbench({ scenarios, config }: Props) {
   const [custom, setCustom] = useState({ code: CUSTOM_STARTER_CODE, testCode: CUSTOM_STARTER_TESTS, filename: "stats.ts" });
   const [customOriginal, setCustomOriginal] = useState<string | null>(null);
   const [forceEscalation, setForceEscalation] = useState(false);
+  const [stopOnFirstGreen, setStopOnFirstGreen] = useState(false);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+  const [duelOpen, setDuelOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const eventsRef = useRef<TimedEvent[]>([]);
+  const raceStartRef = useRef(0);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [state, dispatch] = useReducer(raceReducer, initialRaceState);
   const [raceStartedAt, setRaceStartedAt] = useState<number | null>(null);
   const [diffTarget, setDiffTarget] = useState<DiffTarget | null>(null);
@@ -73,6 +84,13 @@ export function Workbench({ scenarios, config }: Props) {
   // Restore the sidebar preference after hydration (localStorage is client-only).
   useEffect(() => {
     if (localStorage.getItem("tachyon.explorer") === "closed") setExplorerOpen(false);
+    setHistory(loadHistory());
+  }, []);
+
+  const flashNotice = useCallback((message: string) => {
+    setNotice(message);
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), 4000);
   }, []);
 
   const toggleExplorer = useCallback(() => {
@@ -96,7 +114,8 @@ export function Workbench({ scenarios, config }: Props) {
   /** Set once the user picks something in the race panel; stops auto-follow until the next launch. */
   const userPicked = useRef(false);
   const [baselines, setBaselines] = useState<Record<string, { passed: number; total: number } | undefined>>({});
-  const metas = useMemo(() => laneMetas(config.fastModel), [config.fastModel]);
+  const metas = useMemo(() => laneMetas(config.laneModels ?? config.fastModel), [config.laneModels, config.fastModel]);
+  const laneModelCount = useMemo(() => new Set(metas.map((m) => m.model)).size, [metas]);
 
   const running = isRunning(state);
   const isCustom = selectedId === CUSTOM_ID;
@@ -166,14 +185,28 @@ export function Workbench({ scenarios, config }: Props) {
     dispatch({ type: "reset" });
     setRaceStartedAt(null);
     userPicked.current = false;
+    eventsRef.current = [];
+    raceStartRef.current = performance.now();
     let finished = false;
     const onEvent = (event: RaceEvent) => {
+      const now = performance.now();
       if (event.type === "race:start") {
-        setRaceStartedAt(performance.now());
+        raceStartRef.current = now;
+        setRaceStartedAt(now);
         // Follow lane 1's live stream in the editor until a winner appears.
         setFocusState({ kind: "lane", id: event.lanes[0]?.id ?? "surgical" });
         // Phones watch the race itself.
         setMobileTab("race");
+      }
+      eventsRef.current.push({ t: Math.round(now - raceStartRef.current), e: event });
+      if (event.type === "race:complete") {
+        // Fold the captured events to get the final state, then record this race in the history.
+        const finalState = eventsRef.current.reduce(
+          (acc, te) => raceReducer(acc, { type: "event", event: te.e }),
+          initialRaceState,
+        );
+        const entry = entryFromState(finalState, current.title, current.filename);
+        if (entry) setHistory(addHistoryEntry(entry));
       }
       if (event.type === "race:complete" || (event.type === "race:error" && event.kind !== "runtime")) finished = true;
       dispatch({ type: "event", event });
@@ -186,6 +219,7 @@ export function Workbench({ scenarios, config }: Props) {
           testCode: current.testCode,
           filename: current.filename,
           forceEscalationDemo: forceEscalation,
+          stopOnFirstGreen,
         },
         onEvent,
         ctrl.signal,
@@ -199,7 +233,7 @@ export function Workbench({ scenarios, config }: Props) {
     } finally {
       abortRef.current = null;
     }
-  }, [running, config.fireworksConfigured, isCustom, selectedId, current, forceEscalation]);
+  }, [running, config.fireworksConfigured, isCustom, selectedId, current, forceEscalation, stopOnFirstGreen]);
 
   const stop = () => abortRef.current?.abort();
 
@@ -246,14 +280,15 @@ export function Workbench({ scenarios, config }: Props) {
     });
   };
 
-  const applyAndVerify = async (code: string): Promise<SandboxResult> => {
+  const applyAndVerify = async (code: string): Promise<VerifyResponse> => {
     if (isCustom) {
       setCustomOriginal((orig) => orig ?? custom.code);
       setCustom((c) => ({ ...c, code }));
     } else if (scenario) {
       setPatchedCode((p) => ({ ...p, [scenario.id]: code }));
     }
-    const result = await verify(code, current.testCode);
+    // Flake check: the patched file must pass 3 fresh sandbox runs, not just one lucky run.
+    const result = await verify(code, current.testCode, undefined, 3);
     setPreview({ key: `${code}\u0000${current.testCode}`, result, error: null });
     if (result.passed) {
       // Let the green confirmation register, then close and show the patched file.
@@ -384,6 +419,67 @@ export function Workbench({ scenarios, config }: Props) {
     URL.revokeObjectURL(url);
   };
 
+  const exportReport = () => {
+    const originalCode = isCustom ? (customOriginal ?? custom.code) : (scenario?.code ?? current.code);
+    const md = buildRaceReport({
+      title: current.title,
+      filename: current.filename,
+      originalCode,
+      testCode: current.testCode,
+      state,
+      config,
+    });
+    const blob = new Blob([md], { type: "text/markdown" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = reportFilename(current.title);
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const shareReplay = async () => {
+    try {
+      const url = await buildReplayUrl(eventsRef.current);
+      await navigator.clipboard.writeText(url);
+      flashNotice("Replay link copied to clipboard");
+    } catch {
+      flashNotice("Could not copy the replay link");
+    }
+  };
+
+  const clearRaceHistory = () => {
+    clearHistory();
+    setHistory([]);
+  };
+
+  // Every lane (and Tier 2) that produced a patch can be pitted against any other.
+  const duelCandidates: DuelCandidate[] = [];
+  for (const id of state.laneOrder) {
+    const lane = state.lanes[id];
+    if (lane?.code && lane.diff)
+      duelCandidates.push({
+        laneId: lane.id,
+        label: `L${lane.index} ${lane.name}`,
+        model: lane.model,
+        hypothesis: lane.hypothesis,
+        code: lane.code,
+        diff: lane.diff,
+        passed: lane.status === "winner" || lane.status === "passed",
+      });
+  }
+  if (state.escalation?.code && state.escalation.diff) {
+    duelCandidates.push({
+      laneId: "escalation",
+      label: "Tier 2 escalation",
+      model: state.escalation.model.provider === "fireworks-fallback" ? state.escalation.model.model : "",
+      hypothesis: state.escalation.hypothesis,
+      code: state.escalation.code,
+      diff: state.escalation.diff,
+      passed: state.escalation.status === "passed",
+    });
+  }
+
   const testFile = isCustom ? "custom.test.ts" : current.filename.replace(/\.ts$/, ".test.ts");
   const tab = (active: boolean) =>
     `flex h-full shrink-0 items-center gap-2 border-r border-edge px-4 font-mono text-[12px] transition-colors ${
@@ -443,6 +539,21 @@ export function Workbench({ scenarios, config }: Props) {
         </div>
 
         <div className="ml-auto flex items-center gap-3">
+          {notice && <span className="font-mono text-[10.5px] text-fast max-md:hidden">{notice}</span>}
+          <label
+            className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-400 select-none"
+            title="Cancel the lanes that are still writing as soon as one patch passes the real tests."
+          >
+            <input
+              type="checkbox"
+              className="size-3.5 accent-[var(--color-fast)]"
+              checked={stopOnFirstGreen}
+              disabled={running}
+              onChange={(e) => setStopOnFirstGreen(e.target.checked)}
+            />
+            <Flag className="size-3.5 text-fast/80" /> <span className="max-lg:hidden">Stop on first green</span>
+            <span className="lg:hidden">Stop on green</span>
+          </label>
           <label
             className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-400 select-none"
             title="Run Tier 2 escalation after the fast lanes even if one passes. Lane results are never altered."
@@ -575,6 +686,16 @@ export function Workbench({ scenarios, config }: Props) {
                       <span className="text-pass">+{diffStats(candidate.diff).added}</span>{" "}
                       <span className="text-fail">−{diffStats(candidate.diff).removed}</span>
                     </span>
+                    {duelCandidates.length >= 2 && (
+                      <button
+                        type="button"
+                        onClick={() => setDuelOpen(true)}
+                        title="Pit any two patches against each other in fresh sandboxes"
+                        className="inline-flex h-7 items-center gap-1.5 rounded border border-edge px-2.5 text-[11.5px] text-slate-300 hover:border-edge-strong hover:text-slate-100"
+                      >
+                        <Swords className="size-3.5" /> Duel
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={downloadPatch}
@@ -649,6 +770,10 @@ export function Workbench({ scenarios, config }: Props) {
             fastModel={config.fastModel}
             escalationInfo={config.escalation}
             onFocus={setFocus}
+            history={history}
+            onClearHistory={clearRaceHistory}
+            onExportReport={exportReport}
+            onShareReplay={() => void shareReplay()}
           />
         </div>
       </div>
@@ -664,7 +789,9 @@ export function Workbench({ scenarios, config }: Props) {
             {previewResult.passed ? "✓" : "✗"} {current.modified ? "patched" : "baseline"} {previewResult.testsPassed}/{previewResult.testsTotal}
           </span>
         )}
-        <span className="ml-auto">lanes {shortModel(config.fastModel)}</span>
+        <span className="ml-auto">
+          lanes {laneModelCount} models · {shortModel(config.fastModel)}
+        </span>
         <span>tier 2 {config.escalation ? shortModel(config.escalation.model) : "off"}</span>
         <span>sandbox node:test · 8s limit</span>
       </footer>
@@ -708,6 +835,9 @@ export function Workbench({ scenarios, config }: Props) {
       </nav>
 
       {diffTarget && <DiffModal target={diffTarget} onClose={() => setDiffTarget(null)} onApplyAndVerify={applyAndVerify} />}
+      {duelOpen && duelCandidates.length >= 2 && (
+        <DuelModal candidates={duelCandidates} testCode={current.testCode} filename={current.filename} onClose={() => setDuelOpen(false)} />
+      )}
     </div>
   );
 }
