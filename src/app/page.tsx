@@ -123,9 +123,10 @@ export default function Landing() {
   ];
 
   return (
-    <div className="min-h-screen pb-20 md:pb-0">
+    <div className="relative isolate min-h-screen pb-20 md:pb-0">
+      <div aria-hidden className="landing-stage" />
       {/* ── Nav ── */}
-      <header className="sticky top-0 z-40 border-b border-edge bg-ink/85 backdrop-blur">
+      <header className="sticky top-0 z-40 border-b border-edge bg-ink/70 backdrop-blur-md">
         <nav className={`${WRAP} flex items-center gap-6 py-3`}>
           <Link href="/" className="flex items-center gap-2.5">
             <span className="flex size-7 items-center justify-center rounded-md border border-fast/50 bg-fast/10">
@@ -158,14 +159,11 @@ export default function Landing() {
 
       <main>
         {/* ── Hero ── */}
-        <section
-          className="border-b border-edge"
-          style={{
-            backgroundImage:
-              "radial-gradient(70% 60% at 50% 118%, rgba(196,138,82,0.09), transparent 64%), radial-gradient(rgba(148,163,184,0.09) 1px, transparent 1px)",
-            backgroundSize: "auto, 28px 28px",
-          }}
-        >
+        <section className="relative overflow-hidden border-b border-edge">
+          <div aria-hidden className="pointer-events-none absolute inset-0">
+            <TachyonMark strokeWidth={0.7} className="absolute -top-24 -right-28 size-[540px] text-slate-200 opacity-[0.04]" />
+            <TachyonMark strokeWidth={0.5} className="absolute -bottom-24 -left-20 size-[340px] text-slate-200 opacity-[0.03]" />
+          </div>
           <div className={`${WRAP} grid items-center gap-12 pt-16 pb-14 lg:grid-cols-[1.15fr_1fr] lg:pt-20`}>
             <div data-reveal>
               <span className="sr-only" />
@@ -250,7 +248,7 @@ export default function Landing() {
             </SectionHeading>
             <ol data-stagger className="grid gap-px overflow-hidden rounded-lg border border-edge bg-edge sm:grid-cols-2 lg:grid-cols-4">
               {steps.map((step, i) => (
-                <li key={step.title} data-reveal className="t-card bg-panel p-5">
+                <li key={step.title} data-reveal className="t-card bg-panel/70 p-5 backdrop-blur-sm">
                   <span className="font-mono text-[11px] text-fast">0{i + 1}</span>
                   <h3 className="mt-2 font-semibold text-slate-100">{step.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-400">{step.body}</p>
@@ -259,7 +257,7 @@ export default function Landing() {
             </ol>
 
             <div className="mt-6 grid gap-4 lg:grid-cols-2">
-              <div data-reveal className="t-card rounded-lg border border-edge bg-panel p-6">
+              <div data-reveal className="t-card rounded-lg border border-edge bg-panel/70 p-6 backdrop-blur-sm">
                 <h3 className="font-mono text-[11px] tracking-[0.14em] text-slate-500 uppercase">Real execution only</h3>
                 <ul className="mt-4 list-disc space-y-2 pl-4 text-sm text-slate-400 marker:text-slate-600">
                   {guarantees.map((g) => (
@@ -267,7 +265,7 @@ export default function Landing() {
                   ))}
                 </ul>
               </div>
-              <div data-reveal className="t-card rounded-lg border border-edge bg-panel p-6">
+              <div data-reveal className="t-card rounded-lg border border-edge bg-panel/70 p-6 backdrop-blur-sm">
                 <h3 className="font-mono text-[11px] tracking-[0.14em] text-slate-500 uppercase">Telemetry: measured vs estimated</h3>
                 <dl className="mt-4 space-y-4 text-sm">
                   <div>
@@ -292,13 +290,13 @@ export default function Landing() {
         </section>
 
         {/* ── Measured ── */}
-        <section id="measured" className="scroll-mt-16 border-t border-edge bg-panel-2/60">
+        <section id="measured" className="scroll-mt-16 border-t border-edge bg-panel-2/45">
           <div className={`${WRAP} py-20`}>
             <SectionHeading index="02" accent="Measured" title={<>Measured, not promised.</>}>
               Four real TypeScript bugs, run with <span className="font-mono text-[13px] text-slate-300">npm run race:live</span> on
               2026-12-18. Every lane result came from the sandbox. Numbers vary run to run.
             </SectionHeading>
-            <div data-reveal className="overflow-x-auto rounded-lg border border-edge bg-panel">
+            <div data-reveal className="overflow-x-auto rounded-lg border border-edge bg-panel/70 backdrop-blur-sm">
               <table className="w-full min-w-[560px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-edge font-mono text-[10.5px] tracking-[0.12em] text-slate-500 uppercase">
@@ -337,7 +335,7 @@ export default function Landing() {
             <SectionHeading index="03" accent="Inside the racer" title={<>More than a race. It checks its own work.</>} />
             <div data-stagger className="grid gap-px overflow-hidden rounded-lg border border-edge bg-edge sm:grid-cols-2 lg:grid-cols-4">
               {features.map((f) => (
-                <div key={f.title} data-reveal className="t-card bg-panel p-5">
+                <div key={f.title} data-reveal className="t-card bg-panel/70 p-5 backdrop-blur-sm">
                   <h3 className="font-semibold text-slate-100">{f.title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-slate-400">{f.body}</p>
                 </div>
@@ -347,7 +345,7 @@ export default function Landing() {
         </section>
 
         {/* ── Lanes ── */}
-        <section id="lanes" className="scroll-mt-16 border-t border-edge bg-panel-2/60">
+        <section id="lanes" className="scroll-mt-16 border-t border-edge bg-panel-2/45">
           <div className={`${WRAP} py-20`}>
             <SectionHeading index="04" accent="The five lanes" title={<>Five strategies. Four models. One winner.</>}>
               Every lane gets the same failing code, tests and trace, plus its own strategy, temperature and Fireworks
@@ -355,7 +353,7 @@ export default function Landing() {
             </SectionHeading>
             <div data-stagger className="grid gap-px overflow-hidden rounded-lg border border-edge bg-edge sm:grid-cols-2 lg:grid-cols-5">
               {LANE_SPECS.map((lane, i) => (
-                <div key={lane.id} data-reveal className="t-card bg-panel p-4">
+                <div key={lane.id} data-reveal className="t-card bg-panel/70 p-4 backdrop-blur-sm">
                   <div className="flex items-baseline justify-between font-mono text-[11px]">
                     <span className="text-slate-500">L{i + 1}</span>
                     <span className="text-slate-600">t={lane.temperature}</span>
@@ -368,7 +366,7 @@ export default function Landing() {
                 </div>
               ))}
             </div>
-            <div data-reveal className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-closed/40 bg-closed/[0.06] p-4 text-sm">
+            <div data-reveal className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-closed/40 bg-closed/[0.06] p-4 text-sm backdrop-blur-sm">
               <BoostMark className="size-4 text-closed" />
               <span className="font-semibold text-closed">Tier 2 · Closed escalation</span>
               <span className="text-slate-400">
@@ -389,7 +387,7 @@ export default function Landing() {
             </SectionHeading>
             <div data-stagger className="grid gap-4 md:grid-cols-2">
               {SCENARIOS.map((s) => (
-                <article key={s.id} data-reveal className="t-card flex flex-col rounded-lg border border-edge bg-panel p-5">
+                <article key={s.id} data-reveal className="t-card flex flex-col rounded-lg border border-edge bg-panel/70 p-5 backdrop-blur-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div>
                       <h3 className="font-semibold text-slate-100">{s.title}</h3>
@@ -421,11 +419,11 @@ export default function Landing() {
         </section>
 
         {/* ── Setup ── */}
-        <section id="setup" className="scroll-mt-16 border-t border-edge bg-panel-2/60">
+        <section id="setup" className="scroll-mt-16 border-t border-edge bg-panel-2/45">
           <div className={`${WRAP} py-20`}>
             <SectionHeading index="06" accent="Setup" title={<>Running in two minutes.</>} />
             <div data-stagger className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3">
-              <div data-reveal className="t-card rounded-lg border border-edge bg-panel p-5">
+              <div data-reveal className="t-card rounded-lg border border-edge bg-panel/70 p-5 backdrop-blur-sm">
                 <span className="font-mono text-xs text-fast">01 · required</span>
                 <h3 className="mt-2 font-semibold text-slate-100">Fireworks API key</h3>
                 <p className="mt-2 text-sm text-slate-400">
@@ -437,7 +435,7 @@ export default function Landing() {
                   <KeyLink href={FIREWORKS_API_KEYS_URL}>Create key</KeyLink>
                 </div>
               </div>
-              <div data-reveal className="t-card rounded-lg border border-edge bg-panel p-5">
+              <div data-reveal className="t-card rounded-lg border border-edge bg-panel/70 p-5 backdrop-blur-sm">
                 <span className="font-mono text-xs text-closed">02 · optional</span>
                 <h3 className="mt-2 font-semibold text-slate-100">Claude API key</h3>
                 <p className="mt-2 text-sm text-slate-400">
@@ -448,7 +446,7 @@ export default function Landing() {
                   <KeyLink href={ANTHROPIC_API_KEYS_URL}>Create key</KeyLink>
                 </div>
               </div>
-              <div data-reveal className="t-card rounded-lg border border-edge bg-panel p-5">
+              <div data-reveal className="t-card rounded-lg border border-edge bg-panel/70 p-5 backdrop-blur-sm">
                 <span className="font-mono text-xs text-pass">03 · run</span>
                 <h3 className="mt-2 font-semibold text-slate-100">Add to .env.local and restart</h3>
                 <pre className="scroll-thin mt-3 overflow-x-auto rounded border border-edge bg-panel-2 p-3 font-mono text-[11.5px] leading-relaxed text-slate-300">

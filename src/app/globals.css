@@ -169,7 +169,7 @@ html.js-reveal .t-card.in:hover { transform: translate3d(0, -3px, 0); transition
 }
 
 /* ── Footer (adapted from the Truvian landing: brand column + link columns) ── */
-.site-foot { border-top: 1px solid var(--color-edge); padding: 64px 0 44px; background: var(--color-ink); }
+.site-foot { border-top: 1px solid var(--color-edge); padding: 64px 0 44px; background: transparent; }
 .foot-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
 .foot-grid > * { min-width: 0; }
 .foot-desc { margin: 1.1rem 0 1.2rem; max-width: 26rem; font-size: 0.86rem; line-height: 1.6; color: #64748b; }
@@ -265,4 +265,40 @@ html.js-reveal .t-card.in:hover { transform: translate3d(0, -3px, 0); transition
 }
 @media (prefers-reduced-motion: reduce) {
   .app-aura { transition: none; }
+}
+
+/* ── Landing stage: the same quiet studio backdrop as the app, fixed behind the whole page ── */
+.landing-stage {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(95% 58% at 50% 108%, rgba(196, 138, 82, 0.22), transparent 66%),
+    radial-gradient(55% 42% at 50% -10%, rgba(255, 255, 255, 0.06), transparent 62%),
+    #08090c;
+}
+.landing-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.085) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(95% 85% at 45% 40%, black 0%, transparent 100%);
+  mask-image: radial-gradient(95% 85% at 45% 40%, black 0%, transparent 100%);
+  opacity: 0.6;
+}
+.landing-stage::after {
+  content: "";
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 22%;
+  height: 220px;
+  background: repeating-linear-gradient(to bottom, transparent 0 17px, rgba(255, 255, 255, 0.045) 17px 18px);
+  transform: rotate(-7deg);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 22%, black 58%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 22%, black 58%, transparent);
+  opacity: 0.8;
 }
