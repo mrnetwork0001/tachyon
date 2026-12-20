@@ -112,7 +112,7 @@ Indie track criteria as published on the event page: **Nexus usage (required), o
 | ✅ Stop on first green, flake check ×3, cost meter, race report, replay link, patch duel, history | **Verified live in the browser on 2026-12-19** with a real race (see [Measured](#measured) and the screenshots below) |
 | ✅ Custom bug tab, baseline preview, apply & re-verify | Live |
 | ✅ CI: typecheck, lint, build, keyless sandbox proof | Green on `main` (run 50490071465); badge renders for anonymous viewers |
-| ⏳ Public GitHub repository | Currently private; must be switched to public before submission so judges can open it |
+| ✅ Public GitHub repository | Public since 2026-12-20; opens without a GitHub account |
 | ✅ Custom icon set, favicon, editorial landing, phone layout | Done |
 | ⏳ Demo video with a human speaker | To be recorded and linked on the submission dashboard |
 | ✅ Hosted on Vercel with the Fireworks key | 7/7 live checks pass; a real race won on the hosted URL on 2026-12-19 |
