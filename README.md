@@ -23,8 +23,8 @@ A failing test suite is slow to fix because you try one fix at a time and only f
 | **Use it now** | `npm install && npm run dev` → http://localhost:3000/app (or the live deployment above) |
 | **For judges** | [For the judges](#for-the-judges) · [Measured](#measured) · [What is real and what is not](#what-is-real-and-what-is-not) |
 | **Check every number** | [Check it yourself in 90 seconds](#check-it-yourself-in-90-seconds) · [`docs/evidence/`](docs/evidence/) |
-| **Built for** | Fireworks Ultra-fast Buildathon · Indie track · Nexus Auto, open-weights only |
-| **Demo video** | Recorded with a human speaker and linked on the submission dashboard (the rules prohibit AI voiceovers, so no synthetic narration is included here) |
+| **Built for** | Fireworks Ultra-fast Buildathon · Indie track · Nexus Auto |
+| **Demo video** | Recorded in the Fireworks dashboard recorder with a human speaker and submitted on 2026-12-20 (the rules prohibit AI voiceovers; the recording is human narration only) |
 
 ![Tachyon landing page](docs/images/landing.png)
 
@@ -63,6 +63,8 @@ Produced by `npm run race:live` (real Fireworks streams, real sandbox) and the k
 | Keyless sandbox proof (`verify:scenarios`) | **13/13 checks pass** — every shipped bug fails, every reference fix passes, infinite loop killed at 8,003 ms, keys invisible inside the sandbox, temp dirs cleaned |
 | Keyless race orchestration (`race:smoke`) | **21/21 checks pass** — winner detection, malformed output, API error, escalation, forced escalation, stop-on-first-green |
 | Live HTTP checks, local instance | **7/7 pass** — pages 200, 4 scenarios listed, sandbox PASS on correct code (1/1, tsx, 109 ms), FAIL on wrong code (0/1, 119 ms) |
+| **Nexus Analytics → Usage, last 7 days UTC** (captured 2026-12-20) | **679.50M tokens** routed through Nexus Auto during the build (bars on Dec 18, 19 and 20). Largest series `deepseek-v4p1-flash-1214`; other series in the legend: `glm-5p3-flash`, `deepseek-v4p1-flash-1017`, `kimi-k3p1-pro`, `glm-5p3`, plus small closed-model series (`claude-opus-5-5`, `claude-sonnet-5`, `claude-fable-5-2`) |
+| **Nexus Analytics → Savings, last 7 days UTC** (captured 2026-12-20, vs Claude Opus 5.5) | **$268 saved**, **$9** spend vs **$277** estimated all-Opus baseline (**96.7%**), **93%** cache hit rate |
 
 What is **measured**: lane durations, token counts (provider `usage`), aggregate tok/s, TTGP, and every PASS/FAIL. What is an **estimate** (labelled "(est.)" everywhere): sequential time, speedup, USD cost, frontier comparison, tokens saved by stop-on-first-green.
 
@@ -106,6 +108,7 @@ Indie track criteria as published on the event page: **Nexus usage (required), o
 
 | | |
 |---|---|
+| ✅ **Submitted** | Fireworks Ultra-fast Buildathon dashboard, **2026-12-20 13:33 UTC** (submission ID `247fb696-74c5-4db6-afc8-e19efdd6256a`; entry locked) |
 | ✅ Five lanes on four Fireworks ultra-fast open-weight models, streaming | Live |
 | ✅ Real sandbox verdicts (`node:test` via tsx, 8 s kill, cleanup) | Live; 20/20 lanes passed on 2026-12-18 |
 | ✅ Tier 2 escalation with failed diffs and real traces | Live; tested on the Kimi fallback (6/6) |
@@ -114,8 +117,8 @@ Indie track criteria as published on the event page: **Nexus usage (required), o
 | ✅ CI: typecheck, lint, build, keyless sandbox proof | Green on `main` (run 50490071465); badge renders for anonymous viewers |
 | ✅ Public GitHub repository | Public since 2026-12-20; opens without a GitHub account |
 | ✅ Custom icon set, favicon, editorial landing, phone layout | Done |
-| ⏳ Demo video with a human speaker | To be recorded and linked on the submission dashboard |
-| ✅ Hosted on Vercel with the Fireworks key | 7/7 live checks pass; a real race won on the hosted URL on 2026-12-19 |
+| ✅ Demo video with a human speaker | Recorded in the Fireworks dashboard recorder and submitted 2026-12-20 |
+| ✅ Hosted on Vercel with the Fireworks key | 7/7 live checks pass; real races won on the hosted URL on 2026-12-19 and 2026-12-20 |
 
 ## Traction and tester feedback
 
@@ -179,7 +182,7 @@ A failing test tells you something is wrong, not how to fix it. Asking one model
 ## What runs live
 
 - **Local:** `npm run dev` → Next.js 15.5.31 on Node 26.5 (CI uses Node 24). Four bugs, five lanes, sandbox, escalation, all features.
-- **Hosted:** https://ontachyon.vercel.app — the same app on Vercel's Node runtime. Checked on 2026-12-19: **7/7 live HTTP checks pass** (pages 200, 4 bugs, Fireworks key present, sandbox PASS 1/1 in 397 ms, FAIL 0/1 in 263 ms), and a real race on the hosted URL produced a winner (L5 Contrarian, 6/6 tests, 1.63 s, 2 lanes stopped) — see [`docs/evidence/race-live-2026-12-19-vercel.txt`](docs/evidence/race-live-2026-12-19-vercel.txt).
+- **Hosted:** https://ontachyon.vercel.app — the same app on Vercel's Node runtime. Checked on 2026-12-19: **7/7 live HTTP checks pass** (pages 200, 4 bugs, Fireworks key present, sandbox PASS 1/1 in 397 ms, FAIL 0/1 in 263 ms), and a real race on the hosted URL produced a winner (L5 Contrarian, 6/6 tests, 1.63 s, 2 lanes stopped) — see [`docs/evidence/race-live-2026-12-19-vercel.txt`](docs/evidence/race-live-2026-12-19-vercel.txt). Re-checked on **2026-12-20**: 7/7 live checks still pass, and two more real races ran on the hosted URL — ledger (`ledger.ts`: L1 Surgical 5/5 in 2.17 s, 4 lanes stopped) and LRU cache (`ttl-lru-cache.ts`: L1 Surgical 5/5 in 1.72 s, 3 lanes stopped) — see [`docs/evidence/race-live-2026-12-20-vercel.txt`](docs/evidence/race-live-2026-12-20-vercel.txt).
 - **Models:** `accounts/fireworks/routers/deepseek-v4p1-flash-1214-ultrafast`, `…-1017-ultrafast`, `kimi-k3p1-pro-ultrafast`, `glm-5p3-fast`; escalation fallback `kimi-k3p1-pro-ultrafast`; optional Claude via `ANTHROPIC_API_KEY`.
 - **No database, no accounts.** Race history lives in the browser; replay links carry the race in the URL fragment.
 
@@ -350,7 +353,7 @@ Everything in `src/` and `scripts/` was written during the build period (first c
 
 Tachyon was built for the Fireworks Ultra-fast Buildathon. In line with the submission rules:
 
-- **Code and design:** written with an AI coding agent, Claude Code (Anthropic), with the human builder directing the product decisions, testing the app in the browser, and approving each change. Part of the build was done with Claude Code routed through **Fireworks Nexus** (`nexus claude on`, model `auto`, open-weights only), which routes the coding agent to Fireworks models; those sessions are what the Nexus Analytics → Usage and Savings screenshots cover. The Nexus-routed work included the README and disclosure, the live race runs on all four scenarios, the per-lane model configuration, the cost/report/replay/duel features, the landing and phone redesigns, the icon set, the CI workflow and the evidence scripts. Code written before Nexus was connected was produced by Claude Code without Nexus routing.
+- **Code and design:** written with an AI coding agent, Claude Code (Anthropic), with the human builder directing the product decisions, testing the app in the browser, and approving each change. Part of the build was done with Claude Code routed through **Fireworks Nexus** (`nexus claude on`, model `auto`), which routes the coding agent to Fireworks models; those sessions are what the Nexus Analytics → Usage and Savings screenshots cover. The Nexus Usage chart for the last 7 days (captured 2026-12-20) shows 679.50M tokens, overwhelmingly on `deepseek-v4p1-flash-1214`, with smaller series on other open-weight models and on closed models listed in the chart legend; the Savings view shows $268 saved against an estimated $277 Claude Opus 5.5 baseline at a 93% cache hit rate. The Nexus-routed work included the README and disclosure, the live race runs on all four scenarios, the per-lane model configuration, the cost/report/replay/duel features, the landing and phone redesigns, the icon set, the CI workflow and the evidence scripts. Code written before Nexus was connected was produced by Claude Code without Nexus routing.
 - **Runtime models:** the app calls Fireworks directly with a Fireworks API key. Fast lanes use the four router models above; the Tier 2 fallback is Kimi K3.1 Pro. Tier 2 can use Claude through `ANTHROPIC_API_KEY` if configured; the measured results were produced without a closed-model key.
 - **Results:** the measured table comes from real runs against the real sandbox. Estimated figures are labelled as estimates wherever they appear.
 
