@@ -1,0 +1,14 @@
+=== ledger-reconciler HTTP 200
+lane:result surgical PASS 5/5 total 2173ms [WINNER] 
+lane:result structural STOPPED 0/0 total 2176ms  
+lane:result defensive STOPPED 0/0 total 2176ms  
+lane:result rewrite STOPPED 0/0 total 2176ms  
+lane:result contrarian STOPPED 0/0 total 2176ms  
+race:complete winner=surgical ttgp=2173ms agg=2091 tok/s cost≈$0.0051 stopped=4 saved≈11024
+=== lru-stampede HTTP 200
+lane:result surgical PASS 5/5 total 1716ms [WINNER] 
+lane:result structural STOPPED 0/0 total 1718ms  
+lane:result defensive STOPPED 0/0 total 1718ms  
+lane:result contrarian STOPPED 0/0 total 1718ms  
+lane:result rewrite PASS 5/5 total 1911ms  
+race:complete winner=surgical ttgp=1716ms agg=2083 tok/s cost≈$0.0040 stopped=3 saved≈3503
